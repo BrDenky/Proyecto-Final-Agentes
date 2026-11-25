@@ -1,0 +1,14 @@
+id: s13_clarify_missing_origin
+category: clarify
+messages:
+  - "Quiero ir a Cuenca con 70% de batería y reserva de 15%."
+env:
+  stations: {}
+expected:
+  intents: [clarify]
+  expected_missing_turn1: [origin]
+  trip:
+    destination: cuenca
+    soc_pct: 70.0
+    reserve_pct: 15.0
+  feasible: null

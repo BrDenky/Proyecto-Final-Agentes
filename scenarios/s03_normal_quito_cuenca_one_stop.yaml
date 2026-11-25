@@ -1,0 +1,14 @@
+id: s03_normal_quito_cuenca_one_stop
+category: normal_plan
+messages:
+  - "Necesito planificar un viaje de Quito a Cuenca con 85% de batería y reserva mínima del 15%."
+env:
+  stations: {}
+expected:
+  intents: [plan]
+  trip:
+    origin: quito
+    destination: cuenca
+    soc_pct: 85.0
+    reserve_pct: 15.0
+  feasible: true

@@ -1,0 +1,25 @@
+id: s11_replan_soc_drop_busy
+category: replan
+messages:
+  - "Planifica de Quito a Alausí con 85% de batería y 15% de reserva."
+  - "Voy por Latacunga con 45% de batería y RIO-01 está ocupada con 40 min de espera."
+env:
+  stations: {}
+oracle_env:
+  stations:
+    RIO-01:
+      status: busy
+      est_wait_min: 40.0
+oracle_env:
+  stations:
+    RIO-01:
+      status: busy
+      wait_min: 40.0
+expected:
+  intents: [plan, replan]
+  trip:
+    origin: latacunga
+    destination: alausi
+    soc_pct: 45.0
+    reserve_pct: 15.0
+  feasible: true

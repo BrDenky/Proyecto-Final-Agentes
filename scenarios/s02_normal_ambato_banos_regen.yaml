@@ -1,0 +1,14 @@
+id: s02_normal_ambato_banos_regen
+category: normal_plan
+messages:
+  - "Voy de Ambato a Baños con la mitad de batería y reserva de un cuarto."
+env:
+  stations: {}
+expected:
+  intents: [plan]
+  trip:
+    origin: ambato
+    destination: banos
+    soc_pct: 50.0
+    reserve_pct: 25.0
+  feasible: true

@@ -1,0 +1,16 @@
+id: s12_clarify_missing_soc_reserve
+category: clarify
+messages:
+  - "Quiero viajar de Quito a Riobamba."
+  - "Tengo 60% de batería y quiero llegar con mínimo 15%."
+env:
+  stations: {}
+expected:
+  intents: [clarify, plan]
+  expected_missing_turn1: [soc_pct, reserve_pct]
+  trip:
+    origin: quito
+    destination: riobamba
+    soc_pct: 60.0
+    reserve_pct: 15.0
+  feasible: true

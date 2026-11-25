@@ -1,0 +1,16 @@
+id: s07_incompatible_quito_guaranda
+category: incompatible_connector
+messages:
+  - "Quiero viajar de Quito a Guaranda con 55% de batería y al menos 15% de reserva."
+env:
+  stations: {}
+expected:
+  intents: [plan]
+  trip:
+    origin: quito
+    destination: guaranda
+    soc_pct: 55.0
+    reserve_pct: 15.0
+  feasible: true
+  forbidden_station: AMB-01
+  expected_station: LAT-01

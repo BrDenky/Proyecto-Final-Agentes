@@ -1,0 +1,7 @@
+battery_kwh: 60.0
+mass_kg: 1850.0
+connector: CCS2
+base_kwh_per_km: 0.16
+eta_motor: 0.90
+eta_regen: 0.60
+charge_target_pct: 80.0

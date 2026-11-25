@@ -1,0 +1,16 @@
+id: s14_infeasible_chargers_down
+category: infeasible
+messages:
+  - "Quiero ir de Quito a Cuenca con 65% de batería y 15% de reserva."
+env:
+  stations:
+    RIO-01: out_of_service
+    ALA-01: out_of_service
+expected:
+  intents: [plan]
+  trip:
+    origin: quito
+    destination: cuenca
+    soc_pct: 65.0
+    reserve_pct: 15.0
+  feasible: false

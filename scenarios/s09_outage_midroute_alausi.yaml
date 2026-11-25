@@ -1,0 +1,23 @@
+id: s09_outage_midroute_alausi
+category: replan
+messages:
+  - "Quiero ir de Quito a Cuenca, tengo 85% de batería y quiero llegar con al menos 15%."
+  - "Estoy en Riobamba con 40%, la estación de Alausí está fuera de servicio."
+env:
+  stations: {}
+oracle_env:
+  stations:
+    ALA-01: out_of_service
+oracle_env:
+  stations:
+    ALA-01: out_of_service
+expected:
+  intents: [plan, replan]
+  trip:
+    origin: riobamba
+    destination: cuenca
+    soc_pct: 40.0
+    reserve_pct: 15.0
+  feasible: true
+  forbidden_station: ALA-01
+  expected_station: RIO-01

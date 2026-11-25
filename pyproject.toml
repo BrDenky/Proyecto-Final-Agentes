@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "voltroute"
+version = "0.1.0"
+description = "Planificación y replanificación de rutas para vehículos eléctricos en un corredor montañoso simulado"
+readme = "PLAN.md"
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.7",
+    "networkx>=3.2",
+    "pyyaml>=6.0",
+    "langgraph>=0.2",
+    "langgraph-checkpoint-sqlite>=2.0",
+    "langchain-core>=0.3",
+    "langchain-ollama>=0.3",
+    "streamlit>=1.40",
+    "pydeck>=0.9",
+    "plotly>=5.20",
+    "pandas>=2.2",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+include = ["core*", "agent*", "app*", "eval*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

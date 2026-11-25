@@ -1,0 +1,14 @@
+id: s08_incompatible_ambato_riobamba
+category: incompatible_connector
+messages:
+  - "Necesito ir de Ambato a Riobamba con 28% de batería y reserva mínima del 15%."
+env:
+  stations: {}
+expected:
+  intents: [plan]
+  trip:
+    origin: ambato
+    destination: riobamba
+    soc_pct: 28.0
+    reserve_pct: 15.0
+  feasible: false
