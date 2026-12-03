@@ -6,7 +6,7 @@ import itertools
 
 import networkx as nx
 
-from core.corridor import graph_nodes, load_corridor
+from core.corridor import graph_nodes, graph_with_traffic, load_corridor
 from core.energy import kwh_to_soc_pct, segment_energy_kwh
 from core.models import (
     ChargingStop,
@@ -217,6 +217,7 @@ def plan_route(
     """Calcula todas las opciones factibles entre las K rutas simples más cortas."""
     if graph is None:
         graph = load_corridor()
+    graph = graph_with_traffic(graph, env)
 
     origin = trip.current_node or trip.origin
     destination = trip.destination
@@ -301,6 +302,7 @@ def diagnose_infeasibility(
     k_routes: int = 12,
 ) -> str:
     """Explica de forma determinista por qué no hubo ninguna ruta factible."""
+    graph = graph_with_traffic(graph, env)
     origin = trip.current_node or trip.origin
     destination = trip.destination
     if not origin or not destination:

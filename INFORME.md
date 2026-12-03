@@ -1,5 +1,7 @@
 # VoltRoute — Informe Técnico del Proyecto
 
+Este documento registra la versión inicial, con 15 escenarios y prompts `v1.1`. La adaptación a Quito urbano se describe en el [informe IEEE](output/pdf/voltroute-quito.pdf) y el [README](README.md).
+
 **Asignatura:** Agentes de Inteligencia Artificial  
 **Equipo:** Harolt Farinango (`1722750310`) · Mateo Pilaquinga (`1727158923`)  
 **Fecha:** 25/11/2026  

@@ -1,5 +1,7 @@
 # VoltRoute — Plan de implementación
 
+Este plan describe el corredor interprovincial inicial. El [README](README.md) documenta la red urbana de Quito que ejecuta el repositorio actualmente.
+
 > Planificación y replanificación de rutas para vehículos eléctricos en un corredor montañoso simulado.
 > Equipo: Harolt Farinango · Mateo Pilaquinga
 

@@ -57,11 +57,12 @@ def build_route_deck(
         seen_pairs.add(pair)
         nu, nv = nodes[u], nodes[v]
         seg = data["segment"]
+        delay = env_state.traffic_delay(u, v)
         base_edges.append(
             {
                 "path": [[nu.lon, nu.lat], [nv.lon, nv.lat]],
-                "name": f"{nu.name} ↔ {nv.name} ({seg.distance_km:.0f} km)",
-                "color": [150, 160, 175, 130],
+                "tooltip": f"{nu.name} ↔ {nv.name} ({seg.distance_km:.1f} km, {seg.time_min + delay:.0f} min)",
+                "color": [225, 116, 24, 230] if delay else [150, 160, 175, 130],
             }
         )
 
@@ -73,7 +74,7 @@ def build_route_deck(
             get_color="color",
             width_scale=20,
             width_min_pixels=2,
-            pickable=False,
+            pickable=True,
         )
     ]
 
@@ -88,7 +89,7 @@ def build_route_deck(
                     "color": _soc_to_rgb(leg.soc_end_pct, reserve_pct),
                     "tooltip": (
                         f"{nu.name} → {nv.name} | "
-                        f"{leg.distance_km:.0f} km, {leg.time_min:.0f} min | "
+                        f"{leg.distance_km:.1f} km, {leg.time_min:.0f} min | "
                         f"SoC: {leg.soc_start_pct:.1f}% → {leg.soc_end_pct:.1f}%"
                     ),
                 }
@@ -105,7 +106,7 @@ def build_route_deck(
             )
         )
 
-    # 3. Ciudades y etiquetas
+    # 3. Sectores y etiquetas
     city_rows = [
         {
             "position": [n.lon, n.lat],
@@ -120,7 +121,7 @@ def build_route_deck(
             data=city_rows,
             get_position="position",
             get_fill_color=[52, 73, 94, 210],
-            get_radius=2600,
+            get_radius=75,
             radius_min_pixels=4,
             radius_max_pixels=7,
             pickable=True,
@@ -132,7 +133,8 @@ def build_route_deck(
             data=city_rows,
             get_position="position",
             get_text="name",
-            get_size=13,
+            character_set="'auto'",
+            get_size=12,
             get_color=[30, 39, 46, 230],
             get_pixel_offset=[10, -10],
         )
@@ -147,7 +149,7 @@ def build_route_deck(
         compat = "Compatible" if st.connector == env_state.vehicle.connector else "Incompatible"
         station_rows.append(
             {
-                "position": [node.lon + 0.035, node.lat],
+                "position": [node.lon + 0.003, node.lat],
                 "color": _station_color(st.status),
                 "tooltip": (
                     f"{st.id} · {st.name} | {st.connector} ({compat}) | "
@@ -165,7 +167,7 @@ def build_route_deck(
             get_line_color=[255, 255, 255],
             line_width_min_pixels=2,
             stroked=True,
-            get_radius=4200,
+            get_radius=95,
             radius_min_pixels=7,
             radius_max_pixels=12,
             pickable=True,
@@ -189,18 +191,20 @@ def build_route_deck(
                 get_line_color=[15, 23, 42],
                 line_width_min_pixels=2,
                 stroked=True,
-                get_radius=5200,
+                get_radius=105,
                 radius_min_pixels=9,
                 radius_max_pixels=14,
                 pickable=True,
             )
         )
 
+    latitudes = [node.lat for node in nodes.values()]
+    longitudes = [node.lon for node in nodes.values()]
     view_state = pdk.ViewState(
-        latitude=-1.55,
-        longitude=-78.75,
-        zoom=6.8,
-        pitch=18,
+        latitude=(min(latitudes) + max(latitudes)) / 2,
+        longitude=(min(longitudes) + max(longitudes)) / 2,
+        zoom=10.8,
+        pitch=0,
     )
 
     return pdk.Deck(

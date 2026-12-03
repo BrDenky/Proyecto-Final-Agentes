@@ -1,0 +1,17 @@
+id: s07_incompatible_mariscal
+category: incompatible_connector
+messages:
+- Voy de La Mariscal a Bicentenario con 16% de batería y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: mariscal
+    destination: bicentenario
+    soc_pct: 16
+    reserve_pct: 15
+  feasible: true
+  expected_station: CAR-01
+  forbidden_station: MAR-01

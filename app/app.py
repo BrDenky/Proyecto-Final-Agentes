@@ -10,7 +10,7 @@ from typing import Any
 import streamlit as st
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-if str(PROJECT_ROOT) not in sys.path:
+if sys.path[0] != str(PROJECT_ROOT):
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from agent.graph import build_graph, default_env_state
@@ -23,7 +23,7 @@ from core.models import EnvState, PlanOption, PlanResult, Trip, load_config
 from core.simulator import RouteSimulator, SimEvent, StepResult
 
 st.set_page_config(
-    page_title="VoltRoute — Rutas EV en Corredor Montañoso",
+    page_title="VoltRoute — Rutas EV en Quito",
     page_icon="⚡",
     layout="wide",
 )
@@ -41,7 +41,7 @@ def _load_corridor_cached():
 
 def _get_agent(model_choice: str):
     cfg = load_config()
-    checkpoint_db = cfg.get("paths", {}).get("checkpoints_db", "data/checkpoints.db")
+    checkpoint_db = cfg.get("paths", {}).get("checkpoints_db", "data/checkpoints_quito.db")
     mock = model_choice == "Modo determinista (sin LLM)"
     cached_key = f"{model_choice}"
     if (
@@ -70,6 +70,8 @@ def _init_session_state() -> None:
         st.session_state["chat_history"] = []
     if "last_state" not in st.session_state:
         st.session_state["last_state"] = None
+    if "pending_charge_plan" not in st.session_state:
+        st.session_state["pending_charge_plan"] = None
     if "simulator" not in st.session_state:
         st.session_state["simulator"] = None
     if "sim_step_result" not in st.session_state:
@@ -159,39 +161,56 @@ def _run_agent_turn(user_text: str, agent) -> None:
         {"role": "assistant", "content": answer, "llm_summary": llm_summary}
     )
 
+    if res.get("intent") == "compare" and st.session_state.get("simulator") is not None:
+        return
     opt = _active_option(res)
     trip: Trip | None = res.get("trip")
-    if opt is not None and trip is not None:
-        sim: RouteSimulator | None = st.session_state.get("simulator")
-        if res.get("intent") == "replan" and sim is not None:
-            sim.update_plan(opt, new_trip=trip)
-            lat, lon = sim.current_position()
-            st.session_state["sim_step_result"] = StepResult(
-                clock_min=sim.clock_min,
-                current_node=sim.current_node,
-                current_soc_pct=sim.current_soc_pct,
-                lat=lat,
-                lon=lon,
-                finished=sim.finished,
-                charging=sim.charging_remaining_min > 0,
-            )
-        else:
-            st.session_state["simulator"] = RouteSimulator(
-                graph=_load_corridor_cached(),
-                trip=trip,
-                plan=opt,
-                env=st.session_state["env_state"],
-            )
-            lat, lon = st.session_state["simulator"].current_position()
-            st.session_state["sim_step_result"] = StepResult(
-                clock_min=0.0,
-                current_node=st.session_state["simulator"].current_node,
-                current_soc_pct=st.session_state["simulator"].current_soc_pct,
-                lat=lat,
-                lon=lon,
-                finished=False,
-                charging=False,
-            )
+    if opt is None or trip is None:
+        if res.get("intent") == "replan":
+            st.session_state["pending_charge_plan"] = None
+            st.session_state["simulator"] = None
+            st.session_state["sim_step_result"] = None
+            st.session_state["sim_animating"] = False
+        return
+    if opt.charging_stop:
+        st.session_state["pending_charge_plan"] = (opt, trip, res.get("intent"))
+        st.session_state["sim_animating"] = False
+    else:
+        _activate_plan(opt, trip, res.get("intent"))
+
+
+def _activate_plan(opt: PlanOption, trip: Trip, intent: str | None) -> None:
+    st.session_state["pending_charge_plan"] = None
+    sim: RouteSimulator | None = st.session_state.get("simulator")
+    if intent == "replan" and sim is not None:
+        sim.update_plan(opt, new_trip=trip)
+        lat, lon = sim.current_position()
+        st.session_state["sim_step_result"] = StepResult(
+            clock_min=sim.clock_min,
+            current_node=sim.current_node,
+            current_soc_pct=sim.current_soc_pct,
+            lat=lat,
+            lon=lon,
+            finished=sim.finished,
+            charging=sim.charging_remaining_min > 0,
+        )
+    else:
+        st.session_state["simulator"] = RouteSimulator(
+            graph=_load_corridor_cached(),
+            trip=trip,
+            plan=opt,
+            env=st.session_state["env_state"],
+        )
+        lat, lon = st.session_state["simulator"].current_position()
+        st.session_state["sim_step_result"] = StepResult(
+            clock_min=0.0,
+            current_node=st.session_state["simulator"].current_node,
+            current_soc_pct=st.session_state["simulator"].current_soc_pct,
+            lat=lat,
+            lon=lon,
+            finished=False,
+            charging=False,
+        )
 
 
 def _handle_sim_step(step_res: StepResult, agent) -> None:
@@ -222,17 +241,17 @@ installed_models = list_installed_ollama_models(
 ordered_models = [default_cfg_model] + [m for m in installed_models if m != default_cfg_model]
 model_options = list(dict.fromkeys(ordered_models + ["Modo determinista (sin LLM)"]))
 
-st.title("⚡ VoltRoute — Planificación y Replanificación de Rutas EV")
-st.caption("Corredor montañoso simulado · Sierra del Ecuador · Núcleo determinista + LangGraph")
+st.title("⚡ VoltRoute — Rutas eléctricas en Quito")
+st.caption("Red urbana simulada de Quito · Tráfico y estaciones simulados · LangGraph")
 
 with st.sidebar:
     st.header("Configuración del agente")
     selected_model = st.selectbox("Modelo LLM", model_options, index=0)
     agent = _get_agent(selected_model)
-    if agent.llm.model_fallback_warning:
-        st.warning(agent.llm.model_fallback_warning)
-    elif selected_model == "Modo determinista (sin LLM)":
+    if selected_model == "Modo determinista (sin LLM)":
         st.info("Ejecutando en modo determinista (sin llamadas al LLM).")
+    elif agent.llm.model_fallback_warning:
+        st.warning(agent.llm.model_fallback_warning)
     else:
         st.caption(f"Modelo activo: `{agent.llm.model}` · Prompt `{PROMPT_VERSION}`")
 
@@ -270,14 +289,32 @@ with st.sidebar:
     st.header("Simulador e inyección de eventos")
     sim: RouteSimulator | None = st.session_state.get("simulator")
 
+    pending = st.session_state["pending_charge_plan"]
+    if pending:
+        option, pending_trip, pending_intent = pending
+        stop = option.charging_stop
+        station = updated_env.stations.get(stop.station_id)
+        available = station is not None and station.status != "out_of_service"
+        if st.button(f"Confirmar parada en {stop.station_id}", disabled=not available):
+            _activate_plan(option, pending_trip, pending_intent)
+            st.rerun()
+        if not available:
+            st.warning("La estación propuesta está fuera de servicio. Solicita un nuevo plan.")
+        if st.button("Rechazar parada"):
+            st.session_state["pending_charge_plan"] = None
+            st.session_state["simulator"] = None
+            st.session_state["sim_step_result"] = None
+            st.rerun()
+        sim = None
+
     c1, c2 = st.columns(2)
-    if c1.button("Avanzar +10m", disabled=sim is None or sim.finished, width="stretch"):
+    if c1.button("+5 min", disabled=sim is None or sim.finished, width="stretch"):
+        if sim is not None:
+            _handle_sim_step(sim.step(5.0), agent)
+            st.rerun()
+    if c2.button("+10 min", disabled=sim is None or sim.finished, width="stretch"):
         if sim is not None:
             _handle_sim_step(sim.step(10.0), agent)
-            st.rerun()
-    if c2.button("Avanzar +30m", disabled=sim is None or sim.finished, width="stretch"):
-        if sim is not None:
-            _handle_sim_step(sim.step(30.0), agent)
             st.rerun()
     if st.button("Reiniciar sim", disabled=sim is None, width="stretch"):
         opt = _active_option(st.session_state.get("last_state"))
@@ -296,34 +333,43 @@ with st.sidebar:
         disabled=sim is None or sim.finished,
     )
 
-    if st.button("Caída ALA-01 (Alausí)", width="stretch"):
+    if st.button("Caída CAR-01 (La Carolina)", width="stretch"):
         st.session_state["env_state"] = st.session_state["env_state"].with_station_update(
-            "ALA-01", "out_of_service"
+            "CAR-01", "out_of_service"
         )
         st.session_state["_sync_stations_from_env"] = True
         if sim is not None:
-            _handle_sim_step(sim.apply_event(SimEvent(event_type="station_outage", station_id="ALA-01")), agent)
+            _handle_sim_step(sim.apply_event(SimEvent(event_type="station_outage", station_id="CAR-01")), agent)
         st.rerun()
 
-    if st.button("Caída RIO-01 (Riobamba)", width="stretch"):
+    if st.button("Caída CEN-01 (Centro Histórico)", width="stretch"):
         st.session_state["env_state"] = st.session_state["env_state"].with_station_update(
-            "RIO-01", "out_of_service"
+            "CEN-01", "out_of_service"
         )
         st.session_state["_sync_stations_from_env"] = True
         if sim is not None:
-            _handle_sim_step(sim.apply_event(SimEvent(event_type="station_outage", station_id="RIO-01")), agent)
+            _handle_sim_step(sim.apply_event(SimEvent(event_type="station_outage", station_id="CEN-01")), agent)
         st.rerun()
 
-    if st.button("Congestión RIO-01 (+35 min)", width="stretch"):
+    if st.button("Espera CEN-01 (+25 min)", width="stretch"):
         st.session_state["env_state"] = st.session_state["env_state"].with_station_update(
-            "RIO-01", "busy", est_wait_min=35.0
+            "CEN-01", "busy", est_wait_min=25.0
         )
         st.session_state["_sync_stations_from_env"] = True
         if sim is not None:
             _handle_sim_step(
-                sim.apply_event(SimEvent(event_type="station_busy", station_id="RIO-01", wait_min=35.0)),
+                sim.apply_event(SimEvent(event_type="station_busy", station_id="CEN-01", wait_min=25.0)),
                 agent,
             )
+        st.rerun()
+
+    if st.button("Tráfico Centro–El Ejido (+15 min)", width="stretch"):
+        road = ("centro", "ejido")
+        if sim is None:
+            st.session_state["env_state"] = st.session_state["env_state"].with_traffic_delay(*road, 15.0)
+        else:
+            event = SimEvent(event_type="road_delay", road=road, wait_min=15.0)
+            _handle_sim_step(sim.apply_event(event), agent)
         st.rerun()
 
     if st.button("Caída de batería (-15%)", disabled=sim is None, width="stretch"):
@@ -340,6 +386,7 @@ with st.sidebar:
         st.session_state["env_state"] = default_env_state()
         st.session_state["_sync_stations_from_env"] = True
         st.session_state["chat_history"] = []
+        st.session_state["pending_charge_plan"] = None
         st.session_state["last_state"] = None
         st.session_state["simulator"] = None
         st.session_state["sim_step_result"] = None
@@ -350,8 +397,9 @@ with st.sidebar:
 @st.fragment(run_every=1 if st.session_state.get("sim_animating") else None)
 def _render_animation_tick() -> None:
     sim_local: RouteSimulator | None = st.session_state.get("simulator")
-    if st.session_state.get("sim_animating") and sim_local is not None and not sim_local.finished:
-        res = sim_local.step(10.0)
+    if (st.session_state.get("sim_animating") and st.session_state.get("pending_charge_plan") is None
+            and sim_local is not None and not sim_local.finished):
+        res = sim_local.step(2.0)
         _handle_sim_step(res, agent)
         st.rerun()
 
@@ -363,28 +411,19 @@ col_chat, col_viz = st.columns([1.0, 1.35], gap="large")
 with col_chat:
     st.subheader("Asistente de ruta")
     ex1, ex2, ex3 = st.columns(3)
-    if ex1.button("Quito → Cuenca (100%)", width="stretch"):
-        _run_agent_turn(
-            "Quiero ir de Quito a Cuenca, tengo 100% de batería y quiero llegar con al menos 15%.",
-            agent,
-        )
-        st.rerun()
-    if ex2.button("¿Más batería?", width="stretch"):
-        _run_agent_turn("¿Y si quiero llegar con más batería?", agent)
-        st.rerun()
-    if ex3.button("Replan Riobamba", width="stretch"):
-        _run_agent_turn(
-            "Estoy en Riobamba con 40%, la estación de Alausí está fuera de servicio.",
-            agent,
-        )
-        st.rerun()
+    ex1.button("Quitumbe → Bicentenario", width="stretch", on_click=_run_agent_turn,
+               args=("Quiero ir de Quitumbe a Bicentenario con 18% de batería y una reserva mínima del 15%.", agent))
+    ex2.button("¿Más batería?", width="stretch", on_click=_run_agent_turn,
+               args=("¿Y si quiero llegar con más batería?", agent))
+    ex3.button("Incidencia en ruta", width="stretch", on_click=_run_agent_turn,
+               args=("Estoy en El Recreo con 17% de batería, la estación del Centro Histórico (CEN-01) está fuera de servicio.", agent))
 
     chat_box = st.container(height=500)
     with chat_box:
         if not st.session_state["chat_history"]:
             st.info(
                 "Escribe tu origen, destino, batería actual y reserva mínima. "
-                "Ejemplo: *\"Quiero ir de Quito a Cuenca con 100% y al menos 15% de reserva\"*."
+                "Ejemplo: *\"Quiero ir de Quitumbe a Bicentenario con 18% y al menos 15% de reserva\"*."
             )
         for msg in st.session_state["chat_history"]:
             with st.chat_message(msg["role"]):
@@ -401,10 +440,11 @@ with col_chat:
                         f"Latencia LLM: {meta_sum.get('llm_latency_s', 0):.2f}s{fb_flag}"
                     )
 
-    prompt_text = st.chat_input("Describe tu viaje o reporta un cambio en ruta...")
-    if prompt_text:
-        _run_agent_turn(prompt_text, agent)
-        st.rerun()
+    st.chat_input(
+        "Describe tu viaje o reporta un cambio en ruta...", key="trip_input",
+        on_submit=lambda: _run_agent_turn(st.session_state["trip_input"], agent),
+    )
+
 
 with col_viz:
     last_state = st.session_state.get("last_state")
@@ -414,18 +454,18 @@ with col_viz:
 
     m1, m2, m3, m4 = st.columns(4)
     if active_opt is not None:
-        m1.metric("Tiempo total", f"{active_opt.total_time_min:.1f} min")
-        m2.metric("Distancia", f"{active_opt.total_distance_km:.0f} km")
+        m1.metric("Tiempo total (min)", f"{active_opt.total_time_min:.1f}")
+        m2.metric("Distancia (km)", f"{active_opt.total_distance_km:.1f}")
         m3.metric("SoC llegada", f"{active_opt.arrival_soc_pct:.1f}%")
         stop_label = (
             f"{active_opt.charging_stop.station_id}"
             if active_opt.charging_stop
-            else "Directo (0)"
+            else "—"
         )
         m4.metric("Parada de carga", stop_label)
     else:
-        m1.metric("Tiempo total", "-")
-        m2.metric("Distancia", "-")
+        m1.metric("Tiempo total (min)", "-")
+        m2.metric("Distancia (km)", "-")
         m3.metric("SoC llegada", "-")
         m4.metric("Parada de carga", "-")
 

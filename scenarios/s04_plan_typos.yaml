@@ -1,0 +1,15 @@
+id: s04_plan_typos
+category: normal_plan
+messages:
+- Salgo de Quitunbe hacia Bicentenarrio con 90% y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: quitumbe
+    destination: bicentenario
+    soc_pct: 90
+    reserve_pct: 15
+  feasible: true

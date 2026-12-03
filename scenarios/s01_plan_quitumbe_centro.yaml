@@ -1,0 +1,15 @@
+id: s01_plan_quitumbe_centro
+category: normal_plan
+messages:
+- Quiero ir de Quitumbe a Centro Histórico, tengo 80% de batería y quiero llegar con al menos 20%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: quitumbe
+    destination: centro
+    soc_pct: 80
+    reserve_pct: 20
+  feasible: true

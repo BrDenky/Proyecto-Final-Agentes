@@ -1,0 +1,16 @@
+id: s03_plan_quitumbe_bicentenario_charge
+category: normal_plan
+messages:
+- Voy de Quitumbe a Bicentenario con 18% de batería y reserva mínima del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: quitumbe
+    destination: bicentenario
+    soc_pct: 18
+    reserve_pct: 15
+  feasible: true
+  expected_station: CEN-01

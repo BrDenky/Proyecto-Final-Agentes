@@ -1,0 +1,22 @@
+id: s10_replan_from_centro
+category: replan
+messages:
+- Voy de El Recreo a Bicentenario con 18% y reserva del 15%.
+- Estoy en Centro Histórico con 17%, CEN-01 está fuera de servicio.
+env:
+  stations: {}
+oracle_env:
+  stations:
+    CEN-01: out_of_service
+expected:
+  intents:
+  - plan
+  - replan
+  trip:
+    origin: centro
+    destination: bicentenario
+    soc_pct: 17
+    reserve_pct: 15
+  feasible: true
+  expected_station: CAR-01
+  forbidden_station: CEN-01

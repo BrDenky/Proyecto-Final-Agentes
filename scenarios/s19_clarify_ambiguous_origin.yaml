@@ -1,0 +1,11 @@
+id: s19_clarify_ambiguous_origin
+category: clarify
+messages:
+- No sé si saldré de La Mariscal o El Ejido. Quiero ir a Bicentenario con 90% y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - clarify
+  missing_fields:
+  - origin

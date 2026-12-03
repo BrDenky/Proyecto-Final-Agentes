@@ -1,0 +1,16 @@
+id: s17_compare_charging
+category: compare
+messages:
+- Compara las opciones de Centro Histórico a Bicentenario con 18% de batería y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - compare
+  trip:
+    origin: centro
+    destination: bicentenario
+    soc_pct: 18
+    reserve_pct: 15
+  feasible: true
+  expect_distinct_branches: true

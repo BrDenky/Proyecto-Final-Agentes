@@ -1,4 +1,4 @@
-"""Evaluador de los 15 escenarios de referencia contra oracle.py y modelos Ollama."""
+"""Evaluador de escenarios de referencia contra oracle.py y modelos Ollama."""
 
 from __future__ import annotations
 
@@ -37,6 +37,8 @@ def _apply_env_spec(base_env: EnvState, spec: dict[str, Any] | None) -> EnvState
             )
         else:
             env = env.with_station_update(sid, val)
+    for road in (spec or {}).get("traffic", []):
+        env = env.with_traffic_delay(road["from"], road["to"], road["delay_min"])
     return env
 
 
@@ -97,6 +99,10 @@ def _collect_reference_numbers(
             )
     for st in env.stations.values():
         nums.extend([st.power_kw, st.est_wait_min])
+    if result_time and result_time.option and result_soc and result_soc.option:
+        fastest, highest_charge = result_time.option, result_soc.option
+        nums.extend((highest_charge.total_time_min - fastest.total_time_min,
+                     highest_charge.arrival_soc_pct - fastest.arrival_soc_pct))
     return nums
 
 
@@ -105,8 +111,8 @@ def _explanation_fidelity(
     ref_numbers: list[float],
 ) -> tuple[int, int]:
     """Cuenta cuántos números en la respuesta coinciden con las cifras calculadas."""
-    # Eliminar IDs de estación tipo ALA-01 / RIO-01 y numeradores de lista tipo "1. "
-    cleaned = re.sub(r"\b(?:LAT|AMB|RIO|ALA)-\d+\b", " ", answer, flags=re.IGNORECASE)
+    # Ignore station identifiers and ordered-list numbering in the prose.
+    cleaned = re.sub(r"\b[A-Z]{3}-\d{2}\b", " ", answer, flags=re.IGNORECASE)
     cleaned = re.sub(r"(?m)^\s*\d+[\.\)]\s+", " ", cleaned)
     # También ignorar menciones tipo CCS2
     cleaned = re.sub(r"\bCCS2\b", " ", cleaned, flags=re.IGNORECASE)
@@ -125,7 +131,7 @@ def evaluate_model(
     mock: bool,
     scenarios: list[dict[str, Any]],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Ejecuta los 15 escenarios para un modelo y devuelve métricas y detalles."""
+    """Ejecuta los escenarios para un modelo y devuelve métricas y detalles."""
     cfg = load_config()
     graph = load_corridor()
     nodes = graph_nodes(graph)
@@ -136,6 +142,8 @@ def evaluate_model(
         model=model_name or "deterministic",
         base_url=llm_cfg.get("base_url", "http://localhost:11434"),
         temperature=float(llm_cfg.get("temperature", 0.0)),
+        sampling=llm_cfg.get("sampling"),
+        timeout_s=float(llm_cfg.get("timeout_s", 90)),
         num_ctx=int(llm_cfg.get("num_ctx", 2048)),
         keep_alive=str(llm_cfg.get("keep_alive", "10m")),
         reasoning=reasoning,
@@ -253,6 +261,13 @@ def evaluate_model(
             exp_trip_dict: dict[str, Any] = exp.get("trip") or {}
             got_trip: Trip | None = last_state.get("trip")
             sc_fields_ok = True
+            if "missing_fields" in exp:
+                field_total += 1
+                if set(last_state.get("missing_fields") or []) == set(exp["missing_fields"]):
+                    field_ok += 1
+                else:
+                    sc_fields_ok = False
+                    sc_fail_reasons.append(f"missing={last_state.get('missing_fields')}")
             for fname, fval in exp_trip_dict.items():
                 field_total += 1
                 got_val = getattr(got_trip, fname, None) if got_trip else None
@@ -268,6 +283,9 @@ def evaluate_model(
 
             # Validación contra oracle.py (si no termina en clarify)
             sc_feas_ok = True
+            if "planning_attempts" in exp and last_state.get("planning_attempt") != exp["planning_attempts"]:
+                sc_feas_ok = False
+                sc_fail_reasons.append(f"planning_attempt={last_state.get('planning_attempt')}")
             if exp_intents[-1] != "clarify" and exp.get("feasible") is not None:
                 oracle_env = _apply_env_spec(base_env, sc.get("oracle_env") or sc.get("env"))
                 oracle_trip = Trip(**exp_trip_dict)
@@ -279,7 +297,7 @@ def evaluate_model(
 
                 feas_total += 1
                 got_feas = bool(sel and sel.feasible)
-                ok_feas = got_feas == o_time.feasible and got_feas == bool(exp["feasible"])
+                ok_feas = sc_feas_ok and got_feas == o_time.feasible and got_feas == bool(exp["feasible"])
 
                 # Si es factible y la interpretación fue correcta, verificar ruta/parada/óptimo
                 if ok_feas and o_time.feasible and o_time.option and sel and sel.option:
@@ -294,6 +312,8 @@ def evaluate_model(
                         stop_id = sel.option.charging_stop.station_id if sel.option.charging_stop else None
                         if stop_id == exp["forbidden_station"]:
                             ok_feas = False
+                    if "expected_route" in exp and sel.option.route != exp["expected_route"]:
+                        ok_feas = False
                     if exp.get("expect_distinct_branches"):
                         if not (r_time and r_soc and r_time.option and r_soc.option and r_time.option != r_soc.option):
                             ok_feas = False
@@ -370,8 +390,9 @@ def evaluate_model(
 
 
 def _render_markdown(summaries: list[dict[str, Any]], details: list[dict[str, Any]]) -> str:
+    scenario_count = len({detail["scenario"] for detail in details})
     lines = [
-        f"# Resultados de Evaluación — VoltRoute (15 escenarios, Prompt {PROMPT_VERSION})",
+        f"# Resultados de Evaluación — VoltRoute ({scenario_count} escenarios, Prompt {PROMPT_VERSION})",
         "",
         "| Modelo | Modo | Intención (%) | Campos (%) | Factibilidad vs Oráculo (%) | Replanificación (%) | Fidelidad explicación (%) | Fallback (%) | Latencia prom. (s/turno) |",
         "|---|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -404,7 +425,7 @@ def _render_markdown(summaries: list[dict[str, Any]], details: list[dict[str, An
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evalúa VoltRoute sobre los 15 escenarios.")
+    parser = argparse.ArgumentParser(description="Evalúa VoltRoute sobre los escenarios de referencia.")
     parser.add_argument("--models", nargs="*", default=None, help="Modelos Ollama a evaluar.")
     parser.add_argument("--mock", action="store_true", help="Ejecuta solo en modo determinista sin Ollama.")
     parser.add_argument(
@@ -413,8 +434,8 @@ def main() -> None:
         help="Incluye la línea base determinista (--mock) además de los modelos Ollama.",
     )
     parser.add_argument("--scenarios-dir", default="scenarios", help="Carpeta con los YAML.")
-    parser.add_argument("--out-md", default="eval/results.md", help="Ruta salida Markdown.")
-    parser.add_argument("--out-csv", default="eval/results.csv", help="Ruta salida CSV.")
+    parser.add_argument("--out-md", default="eval/results_urbano.md", help="Ruta salida Markdown.")
+    parser.add_argument("--out-csv", default="eval/results_urbano.csv", help="Ruta salida CSV.")
     args = parser.parse_args()
 
     cfg = load_config()

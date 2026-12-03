@@ -84,6 +84,8 @@ def build_graph(
     if k_routes is None:
         k_routes = int(planner_cfg.get("k_routes", 12))
 
+    if llm is None and mock_llm:
+        llm = VoltRouteLLM(mock=True, nodes=graph_nodes(graph))
     if llm is None:
         info = resolve_model_info(cfg, preferred_model=model_name)
         llm_cfg = cfg.get("llm", {})
@@ -93,6 +95,8 @@ def build_graph(
             model_fallback_warning=info["warning"],
             base_url=llm_cfg.get("base_url", "http://localhost:11434"),
             temperature=float(llm_cfg.get("temperature", 0.0)),
+            sampling=llm_cfg.get("sampling"),
+            timeout_s=float(llm_cfg.get("timeout_s", 90)),
             num_ctx=int(llm_cfg.get("num_ctx", 2048)),
             keep_alive=str(llm_cfg.get("keep_alive", "10m")),
             reasoning=info["reasoning"],
@@ -120,16 +124,13 @@ def build_graph(
     builder.add_edge("clarify", END)
     builder.add_edge("replan", "plan")
 
-    # Ramas paralelas desde plan y desde compare
-    builder.add_edge("plan", "branch_min_time")
-    builder.add_edge("plan", "branch_max_soc")
-    builder.add_edge("compare", "branch_min_time")
-    builder.add_edge("compare", "branch_max_soc")
-
-    # Convergencia (fan-in) en select
-    builder.add_edge("branch_min_time", "select")
-    builder.add_edge("branch_max_soc", "select")
-    builder.add_edge("select", "explain")
+    builder.add_edge("plan", "evaluate_options")
+    builder.add_edge("compare", "evaluate_options")
+    builder.add_edge("evaluate_options", "check_reserve")
+    builder.add_conditional_edges(
+        "check_reserve", lambda state: state["reserve_feedback"] is not None
+        and state["planning_attempt"] < 2, {True: "plan", False: "explain"}
+    )
     builder.add_edge("explain", END)
 
     if checkpoint_path is None or str(checkpoint_path) == ":memory:":
@@ -152,7 +153,7 @@ def default_env_state(cfg: dict[str, Any] | None = None) -> EnvState:
     cfg = cfg or load_config()
     paths_cfg = cfg.get("paths", {})
     stations = load_stations(
-        db_path=paths_cfg.get("stations_db", "data/stations.db"),
+        db_path=paths_cfg.get("stations_db", "data/stations_quito.db"),
         sql_path=paths_cfg.get("stations_sql", "data/stations.sql"),
     )
     vehicle = load_vehicle(paths_cfg.get("vehicle_yaml", "data/vehicle.yaml"))

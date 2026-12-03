@@ -1,5 +1,11 @@
 # AI Agents Final Project — Open Idea Proposal
 
+## Actualización del alcance tras la revisión docente
+
+VoltRoute se aplica a una red urbana simulada de Quito con diez sectores, dieciocho conexiones bidireccionales y cuatro estaciones de carga. Los nombres y la ubicación aproximada de los sectores dan contexto al caso. Los tramos, los tiempos, el tráfico y las estaciones se definen como datos del experimento para reproducir las mismas condiciones al evaluar el agente.
+
+Se mantienen los objetivos de minimizar el tiempo y maximizar la batería de llegada. También se simulan retrasos de circulación, se pide confirmación humana de las paradas de carga y se verifica la reserva con un máximo de dos intentos. La evaluación urbana tiene veintidós escenarios y usa Gemma 4 E4B mediante Ollama. El alcance inicial figura abajo como antecedente del proyecto.
+
 Option B: Bring Your Own Idea
 
 ## 1. Team and project

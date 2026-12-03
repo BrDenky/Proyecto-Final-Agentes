@@ -1,0 +1,20 @@
+id: s12_clarify_missing_charge_reserve
+category: clarify
+messages:
+- Quiero viajar de Quitumbe a Centro Histórico.
+- Tengo 60% de batería y quiero llegar con al menos 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - clarify
+  - plan
+  trip:
+    origin: quitumbe
+    destination: centro
+    soc_pct: 60
+    reserve_pct: 15
+  feasible: true
+  expected_missing_turn1:
+  - soc_pct
+  - reserve_pct

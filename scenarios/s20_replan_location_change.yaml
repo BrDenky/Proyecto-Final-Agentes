@@ -1,0 +1,15 @@
+id: s20_replan_location_change
+category: replan
+messages:
+- Estoy en Centro Histórico con 90% y quiero ir a Bicentenario con 15% de reserva. Replanifica.
+env:
+  stations: {}
+expected:
+  intents:
+  - replan
+  trip:
+    origin: centro
+    destination: bicentenario
+    soc_pct: 90
+    reserve_pct: 15
+  feasible: true

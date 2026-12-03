@@ -1,0 +1,16 @@
+id: s22_plan_reserve_above_initial
+category: infeasible
+messages:
+- Voy de Quitumbe a Centro Histórico con 10% de batería y reserva del 20%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: quitumbe
+    destination: centro
+    soc_pct: 10
+    reserve_pct: 20
+  feasible: false
+  planning_attempts: 2

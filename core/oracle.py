@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import networkx as nx
 
-from core.corridor import load_corridor
+from core.corridor import graph_with_traffic, load_corridor
 from core.models import EnvState, PlanOption, PlanResult, Trip
 from core.planner import (
     diagnose_infeasibility,
@@ -22,6 +22,7 @@ def oracle_plan_route(
     """Enumera todas las rutas simples posibles y todas las paradas válidas."""
     if graph is None:
         graph = load_corridor()
+    graph = graph_with_traffic(graph, env)
 
     origin = trip.current_node or trip.origin
     destination = trip.destination

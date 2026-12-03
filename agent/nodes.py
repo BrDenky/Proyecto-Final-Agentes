@@ -7,11 +7,12 @@ from typing import Any, Callable, Literal
 
 import networkx as nx
 from langchain_core.messages import AIMessage
+from langchain_core.runnables import RunnableLambda, RunnableParallel
 
 from agent.llm import ExtractedRequest, VoltRouteLLM
 from agent.state import AgentState
 from core.corridor import graph_nodes, normalize_node_name
-from core.models import EnvState, Node, PlanResult, Trip
+from core.models import EnvState, Node, PlanOption, PlanResult, Trip
 from core.planner import (
     diagnose_infeasibility,
     plan_route,
@@ -21,8 +22,8 @@ from core.planner import (
 from core.stations import find_station
 
 _FIELD_LABELS = {
-    "origin": "ciudad de origen",
-    "destination": "ciudad de destino",
+    "origin": "sector de origen",
+    "destination": "sector de destino",
     "soc_pct": "porcentaje actual de batería (%)",
     "reserve_pct": "reserva mínima deseada al llegar (%)",
 }
@@ -115,6 +116,16 @@ def route_after_extract(
     return "plan"
 
 
+def violates_reserve(option: PlanOption, reserve: float) -> bool:
+    """Check every battery estimate, including arrival at the charger and destination."""
+    levels = [option.arrival_soc_pct, option.min_soc_pct]
+    for leg in option.legs:
+        levels.extend((leg.soc_start_pct, leg.soc_end_pct))
+    if stop := option.charging_stop:
+        levels.extend((stop.soc_arrival_pct, stop.soc_departure_pct))
+    return min(levels) + 1e-6 < reserve
+
+
 def make_nodes(
     graph: nx.DiGraph,
     llm: VoltRouteLLM,
@@ -133,7 +144,13 @@ def make_nodes(
         extracted, meta = llm.extract(user_text, prev_trip)
 
         merged_trip = _merge_trip(prev_trip, extracted, nodes)
-        missing = merged_trip.missing_fields()
+        ambiguous = set(extracted.ambiguous_fields)
+        if ambiguous:
+            updates = dict.fromkeys(ambiguous)
+            if "origin" in ambiguous:
+                updates["current_node"] = None
+            merged_trip = merged_trip.model_copy(update=updates)
+        missing = list(dict.fromkeys(merged_trip.missing_fields() + extracted.ambiguous_fields))
 
         intent = extracted.intent
         if missing:
@@ -162,6 +179,8 @@ def make_nodes(
             "env_snapshot": env.to_snapshot(),
             "extracted": extracted.model_dump(),
             "candidate_options": [],
+            "planning_attempt": 0,
+            "reserve_feedback": None,
             "result_time": None,
             "result_soc": None,
             "selected": None,
@@ -218,13 +237,21 @@ def make_nodes(
         t0 = time.perf_counter()
         trip = state["trip"]
         env = EnvState.from_snapshot(state["env_snapshot"])
-        options = plan_route(trip, env, graph=graph, k_routes=k_routes) if trip else []
+        attempt = state.get("planning_attempt", 0) + 1
+        feedback = state.get("reserve_feedback")
+        search_limit = k_routes * attempt
+        options = plan_route(trip, env, graph=graph, k_routes=search_limit) if trip else []
+        if feedback and trip and trip.reserve_pct is not None:
+            options = [option for option in options if not violates_reserve(option, trip.reserve_pct)]
         return {
             "candidate_options": options,
+            "planning_attempt": attempt,
             "trace": [
                 {
                     "node": node_name,
                     "options_count": len(options),
+                    "attempt": attempt,
+                    "constraint_feedback": feedback,
                     "duration_s": round(time.perf_counter() - t0, 4),
                 }
             ],
@@ -242,7 +269,7 @@ def make_nodes(
         reason = None
         if not options and state.get("trip"):
             env = EnvState.from_snapshot(state["env_snapshot"])
-            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes)
+            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes * state["planning_attempt"])
         res: PlanResult = select_min_time(options, reason=reason)
         return {
             "result_time": res,
@@ -262,7 +289,7 @@ def make_nodes(
         reason = None
         if not options and state.get("trip"):
             env = EnvState.from_snapshot(state["env_snapshot"])
-            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes)
+            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes * state["planning_attempt"])
         res: PlanResult = select_max_soc(options, reason=reason)
         return {
             "result_soc": res,
@@ -276,19 +303,43 @@ def make_nodes(
             ],
         }
 
-    def select_node(state: AgentState) -> dict[str, Any]:
-        t0 = time.perf_counter()
-        selected = state.get("result_time")
+    parallel = RunnableParallel(
+        fastest=RunnableLambda(branch_min_time_node),
+        highest_charge=RunnableLambda(branch_max_soc_node),
+    )
+
+    def evaluate_options(state: AgentState) -> dict[str, Any]:
+        branches = parallel.invoke(state)
+        return {**branches["fastest"], **branches["highest_charge"],
+                "trace": branches["fastest"]["trace"] + branches["highest_charge"]["trace"]}
+
+    def check_reserve(state: AgentState) -> dict[str, Any]:
+        fastest = state["result_time"]
+        highest_charge = state["result_soc"]
+        trip = state.get("trip")
+        reserve = trip.reserve_pct if trip else None
+        feedback = None
+        if reserve is not None:
+            invalid = any(
+                result.option is not None and violates_reserve(result.option, reserve)
+                for result in (fastest, highest_charge)
+            )
+            exhausted_with_reserve = not fastest.feasible and "reserva" in (fastest.reason or "").lower()
+            if invalid or exhausted_with_reserve:
+                feedback = f"Mantener una reserva de {reserve:g}% en todos los tramos y al llegar."
+            if invalid:
+                reason = f"La ruta propuesta viola la reserva. {feedback}"
+                fastest = select_min_time([], reason=reason)
+                highest_charge = select_max_soc([], reason=reason)
         return {
-            "selected": selected,
-            "trace": [
-                {
-                    "node": "select",
-                    "intent": state.get("intent"),
-                    "feasible": selected.feasible if selected else False,
-                    "duration_s": round(time.perf_counter() - t0, 4),
-                }
-            ],
+            "result_time": fastest,
+            "result_soc": highest_charge,
+            "selected": fastest,
+            "reserve_feedback": feedback,
+            "trace": [{
+                "node": "check_reserve", "attempt": state["planning_attempt"],
+                "constraint_feedback": feedback, "feasible": fastest.feasible,
+            }],
         }
 
     def explain_node(state: AgentState) -> dict[str, Any]:
@@ -318,8 +369,7 @@ def make_nodes(
         "replan": replan_node,
         "plan": plan_node,
         "compare": compare_node,
-        "branch_min_time": branch_min_time_node,
-        "branch_max_soc": branch_max_soc_node,
-        "select": select_node,
+        "evaluate_options": evaluate_options,
+        "check_reserve": check_reserve,
         "explain": explain_node,
     }

@@ -22,7 +22,7 @@ def test_three_turn_conversation_with_sqlite_memory(tmp_path: Path) -> None:
 
     try:
         # Turno 1: datos faltantes
-        s1 = agent.invoke("Quiero ir de Quito a Cuenca.", thread_id=thread_id, env_state=env)
+        s1 = agent.invoke("Quiero ir de Quitumbe a Bicentenario.", thread_id=thread_id, env_state=env)
         assert s1["intent"] == "clarify"
         assert set(s1["missing_fields"]) == {"soc_pct", "reserve_pct"}
         assert "batería" in (s1["answer"] or "").lower()
@@ -43,17 +43,17 @@ def test_three_turn_conversation_with_sqlite_memory(tmp_path: Path) -> None:
 
         # Turno 3: replanificación con estación caída
         s3 = agent.invoke(
-            "Estoy en Riobamba con 40%, la estación de Alausí está fuera de servicio.",
+            "Estoy en El Recreo con 17%, CEN-01 está fuera de servicio.",
             thread_id=thread_id,
             env_state=env,
         )
         assert s3["intent"] == "replan"
         assert s3["selected"] is not None
         assert s3["selected"].feasible is True
-        assert s3["env_snapshot"]["stations"]["ALA-01"]["status"] == "out_of_service"
+        assert s3["env_snapshot"]["stations"]["CEN-01"]["status"] == "out_of_service"
         assert s3["selected"].option is not None
         assert s3["selected"].option.charging_stop is not None
-        assert s3["selected"].option.charging_stop.station_id == "RIO-01"
+        assert s3["selected"].option.charging_stop.station_id == "REC-01"
     finally:
         agent.close()
 
@@ -65,7 +65,7 @@ def test_compare_intent_uses_memory_and_returns_two_branches() -> None:
     thread_id = "test-compare"
     try:
         s1 = agent.invoke(
-            "Voy de Latacunga a Cuenca con 85% de batería y 15% de reserva.",
+            "Voy de Quitumbe a Bicentenario con 90% de batería y 15% de reserva.",
             thread_id=thread_id,
             env_state=env,
         )
@@ -82,6 +82,7 @@ def test_compare_intent_uses_memory_and_returns_two_branches() -> None:
         assert s2["result_time"].option != s2["result_soc"].option
         assert "Menor tiempo total" in s2["answer"]
         assert "Mayor batería al llegar" in s2["answer"]
+        assert "puntos porcentuales" in s2["answer"]
     finally:
         agent.close()
 
@@ -92,14 +93,14 @@ def test_llm_extract_retry_and_regex_fallback(caplog) -> None:
     llm = VoltRouteLLM(mock=False, force_extract_error=True, nodes=graph_nodes(graph))
     with caplog.at_level("WARNING"):
         parsed, meta = llm.extract(
-            "Quiero ir de Quito a Cuenca con 80% de batería y reserva del 15%."
+            "Quiero ir de Quitumbe a Bicentenario con 80% de batería y reserva del 15%."
         )
     assert meta["method"] == "regex_fallback"
     assert meta["method_category"] == "regex_fallback"
     assert meta["used_fallback"] is True
     assert meta["retries"] == 1
-    assert parsed.origin == "quito"
-    assert parsed.destination == "cuenca"
+    assert parsed.origin == "quitumbe"
+    assert parsed.destination == "bicentenario"
     assert parsed.soc_pct == 80.0
     assert parsed.reserve_pct == 15.0
     assert any("regex_fallback" in rec.message for rec in caplog.records)
@@ -130,7 +131,7 @@ def test_trace_logs_model_method_and_no_silent_model_swap(monkeypatch) -> None:
     env = default_env_state()
     try:
         res = agent.invoke(
-            "Quiero ir de Quito a Ambato con 80% de batería y 15% de reserva.",
+            "Quiero ir de Quitumbe a Centro Histórico con 80% de batería y 15% de reserva.",
             thread_id="trace-meta-test",
             env_state=env,
         )
@@ -146,11 +147,12 @@ def test_trace_logs_model_method_and_no_silent_model_swap(monkeypatch) -> None:
         agent.close()
 
 
-def test_all_15_scenarios_load_and_match_oracle() -> None:
-    """Todos los 15 YAML en scenarios/ son válidos y consistentes con oracle.py."""
+def test_scenario_coverage_and_oracle() -> None:
+    """Check the minimum scenario count for every route and oracle consistency."""
     scenarios_dir = resolve_path("scenarios")
     files = sorted(scenarios_dir.glob("s*.yaml"))
-    assert len(files) == 15
+    assert 20 <= len(files) <= 25
+    counts = {route: 0 for route in ("plan", "compare", "replan", "clarify")}
 
     graph = load_corridor()
     base_env = default_env_state()
@@ -159,6 +161,8 @@ def test_all_15_scenarios_load_and_match_oracle() -> None:
         data = yaml.safe_load(path.read_text(encoding="utf-8"))
         assert "id" in data and "messages" in data and "expected" in data
         exp = data["expected"]
+        for route in set(exp["intents"]):
+            counts[route] += 1
         if exp.get("feasible") is None:
             continue
 
@@ -178,3 +182,43 @@ def test_all_15_scenarios_load_and_match_oracle() -> None:
         if trip.is_complete():
             o_time, _ = oracle_best(trip, env, graph=graph)
             assert o_time.feasible is exp["feasible"], f"Oracle mismatch en {path.name}"
+    assert min(counts.values()) >= 3, counts
+
+
+def test_reserve_violation_is_replanned_once_with_constraint_feedback() -> None:
+    agent = build_graph(mock_llm=True)
+    try:
+        state = agent.invoke("Voy de Quitumbe a Centro Histórico con 10% de bateria y reserva del 20%.",
+                             thread_id="reserve-check", env_state=default_env_state())
+    finally:
+        agent.close()
+    checks = [item for item in state["trace"] if item["node"] == "check_reserve"]
+    assert [entry["attempt"] for entry in checks] == [1, 2]
+    assert not state["selected"].feasible
+    retry = [item for item in state["trace"] if item["node"] == "plan"][-1]
+    assert "20%" in retry["constraint_feedback"]
+
+
+def test_check_reserve_rejects_a_candidate_and_recovers(monkeypatch) -> None:
+    from agent import nodes as agent_nodes
+
+    original_plan = agent_nodes.plan_route
+    limits = []
+
+    def plan_with_bad_first_candidate(trip, env, graph, k_routes):
+        limits.append(k_routes)
+        options = original_plan(trip, env, graph=graph, k_routes=k_routes)
+        if len(limits) == 1:
+            return [option.model_copy(update={"min_soc_pct": 1.0}) for option in options]
+        return options
+
+    monkeypatch.setattr(agent_nodes, "plan_route", plan_with_bad_first_candidate)
+    agent = build_graph(mock_llm=True)
+    try:
+        state = agent.invoke("Voy de Quitumbe a Bicentenario con 100% de bateria y reserva del 15%.",
+                             thread_id="reserve-recovery", env_state=default_env_state())
+    finally:
+        agent.close()
+    assert len(limits) == 2 and limits[1] == 2 * limits[0]
+    assert state["selected"].feasible
+    assert state["selected"].option.min_soc_pct >= 15.0

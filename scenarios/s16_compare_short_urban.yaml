@@ -1,0 +1,16 @@
+id: s16_compare_short_urban
+category: compare
+messages:
+- Compara las opciones de Quitumbe a Centro Histórico con 90% de batería y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - compare
+  trip:
+    origin: quitumbe
+    destination: centro
+    soc_pct: 90
+    reserve_pct: 15
+  feasible: true
+  expect_distinct_branches: true

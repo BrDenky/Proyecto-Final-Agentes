@@ -9,29 +9,16 @@ from pathlib import Path
 
 import networkx as nx
 
-from core.models import Node, Segment, resolve_path
+from core.models import EnvState, Node, Segment, resolve_path
 
 _NODE_ALIASES: dict[str, str] = {
-    "kito": "quito",
-    "qto": "quito",
-    "machahi": "machachi",
-    "machachii": "machachi",
-    "latakunga": "latacunga",
-    "latacuna": "latacunga",
-    "ambto": "ambato",
-    "anbato": "ambato",
-    "banios": "banos",
-    "banos de agua santa": "banos",
-    "riobaba": "riobamba",
-    "riobanba": "riobamba",
-    "riobamaba": "riobamba",
-    "guaranada": "guaranda",
-    "alauci": "alausi",
-    "alauzi": "alausi",
-    "azoges": "azogues",
-    "asogues": "azogues",
-    "cuenka": "cuenca",
-    "cuencaa": "cuenca",
+    "centro historico": "centro",
+    "casco colonial": "centro",
+    "parque el ejido": "ejido",
+    "parque la carolina": "carolina",
+    "parque bicentenario": "bicentenario",
+    "bicentenarrio": "bicentenario",
+    "quitunbe": "quitumbe",
 }
 
 
@@ -117,6 +104,19 @@ def load_corridor(
 def graph_nodes(graph: nx.DiGraph) -> dict[str, Node]:
     """Extrae el diccionario de nodos desde un grafo de corredor."""
     return {nid: data["node"] for nid, data in graph.nodes(data=True) if "node" in data}
+
+
+def graph_with_traffic(graph: nx.DiGraph, env: EnvState) -> nx.DiGraph:
+    """Use the current road times without mutating the shared city network."""
+    if not env.traffic_delays_min:
+        return graph
+    updated = graph.copy()
+    for origin, destination, edge in updated.edges(data=True):
+        delay = env.traffic_delay(origin, destination)
+        if delay:
+            time_min = edge["time_min"] + delay
+            edge.update(time_min=time_min, segment=edge["segment"].model_copy(update={"time_min": time_min}))
+    return updated
 
 
 def normalize_node_name(

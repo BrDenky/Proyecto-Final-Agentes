@@ -1,0 +1,150 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{url}
+\renewcommand{\abstractname}{Resumen}
+\renewcommand{\refname}{Referencias}
+\title{VoltRoute: un agente local para planificar y replanificar viajes eléctricos urbanos con reserva de batería}
+\author{\IEEEauthorblockN{Harolt Farinango y Mateo Pilaquinga}
+\IEEEauthorblockA{Proyecto final de Agentes de Inteligencia Artificial}}
+\begin{document}
+\maketitle
+
+\begin{abstract}
+VoltRoute es un agente local para planificar viajes eléctricos en una red urbana simulada de Quito, Ecuador. Interpreta solicitudes en español, conserva el estado del viaje y calcula rutas capaces de mantener la reserva solicitada. El sistema separa la interpretación y redacción del modelo de lenguaje de las comprobaciones de energía, disponibilidad y conectores, realizadas en Python. Dos ramas comparan el menor tiempo total y la mayor batería de llegada. Una comprobación del grafo devuelve la restricción violada al planificador, con un límite de dos intentos. La simulación exige confirmación humana de las paradas de carga. La evaluación usa 22 escenarios y experimentos de muestreo, prompting y memoria con Gemma 4 mediante Ollama. El prototipo permite estudiar fallos y decisiones del agente en un entorno reproducible, con un vehículo fijo y datos sintéticos.
+\end{abstract}
+\begin{IEEEkeywords}
+vehículo eléctrico, agente conversacional, replanificación, LangGraph, verificación
+\end{IEEEkeywords}
+
+\section{Introducción}
+En Quito, distintos corredores pueden conectar dos sectores con tiempos, pendientes y consumos diferentes. Una vía inicialmente rápida puede perder su ventaja cuando aumenta el tráfico. Una batería suficiente para llegar a la meta tampoco garantiza que el vehículo alcance una estación intermedia con el conector correcto o que la estación esté disponible. Estos factores cambian durante el viaje y obligan a replantear los planes desde la posición y la batería actuales.
+
+La tarea de VoltRoute consiste en interpretar solicitudes de viaje, determinar opciones compatibles con la reserva indicada y explicar sus consecuencias. El conductor proporciona origen, destino, batería actual y reserva. Durante la simulación también puede comunicar caídas de estaciones o variaciones de batería. El resultado contiene ruta, tiempo, consumo y, si procede, una propuesta de parada. Cuando el cálculo encuentra dos alternativas, la decisión depende de cuánto tiempo adicional acepta el conductor a cambio de batería al llegar.
+
+El alcance cubre diez sectores de Quito, dieciocho conexiones bidireccionales y cuatro estaciones simuladas. Las centralidades del Distrito Metropolitano sirvieron de referencia para los nombres y la escala territorial \cite{quito}. El grafo, los tiempos, desniveles y puntos de carga se definieron como datos sintéticos para reproducir incidencias sin depender de servicios de tráfico. Entre Quitumbe y Bicentenario, la enumeración encuentra 163 caminos simples. Varios son rodeos, por lo que el análisis se centra en las alternativas útiles para los objetivos de tiempo y batería.
+
+\section{Trabajo relacionado}
+ReAct combina tareas de lenguaje con acciones sobre un entorno y permite revisar el curso de acción mediante observaciones \cite{yao}. VoltRoute utiliza esa separación funcional en un dominio restringido. El agente interpreta los mensajes y la información dinámica, mientras que la búsqueda y las restricciones físicas se resuelven con funciones verificables.
+
+Wei et al. mostraron que ejemplos de razonamiento pueden mejorar ciertas tareas de un modelo de lenguaje \cite{wei}. En VoltRoute la inferencia tiene una salida breve, evaluable y estructurada. Se compara una instrucción directa, ejemplos de clasificación e instrucciones para analizar los criterios por pasos antes de devolver la etiqueta. Los resultados de una tarea pequeña sirven para elegir un perfil local y dependen de la muestra y del modelo.
+
+La búsqueda enumera caminos simples en orden de tiempo estimado. NetworkX documenta esta operación como una implementación basada en el algoritmo de Yen \cite{yen,networkx}. Como un camino rápido en carretera puede requerir más tiempo de carga, el orden de enumeración se usa únicamente para obtener candidatos. La evaluación energética posterior determina si cada candidato preserva la reserva y permite comparar el tiempo total.
+
+\section{Diseño del sistema}
+\subsection{Estado, router y memoria}
+Cada turno entra en un \texttt{StateGraph} tipado. El estado contiene mensajes, viaje, catálogo vigente, candidatos, resultados de ambas estrategias, contador de planificación, restricción violada y traza. El checkpointer SQLite guarda el estado por identificador de conversación. Puede conservar destino y reserva cuando el conductor actualiza solamente su posición o completa un dato faltante en el turno siguiente.
+
+La extracción usa \texttt{ChatPromptTemplate}, un modelo Ollama con JSON Schema y el modelo Pydantic \texttt{ExtractedRequest}. La composición LCEL transforma el mensaje en una solicitud que se puede validar y fusionar con el viaje. La arista condicional posterior dirige el turno a \texttt{plan}, \texttt{replan}, \texttt{compare} o \texttt{clarify}. La última ruta formula una pregunta sobre los datos necesarios para continuar. Ejemplos few-shot cubren, entre otros, cantidades verbales, errores ortográficos e incidencias de estaciones.
+
+\begin{figure}[!t]
+\centering
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{c}
+\fbox{Mensaje del conductor $\rightarrow$ extracción Pydantic}\\[3pt]
+$\downarrow$ router y memoria en SQLite\\[3pt]
+\fbox{\texttt{clarify}} \quad \fbox{\texttt{plan}, \texttt{compare}, \texttt{replan}}\\[3pt]
+\hfill $\downarrow$ herramienta de rutas \hspace{15pt}\\[3pt]
+\fbox{Mínimo tiempo $\parallel$ Máxima batería}\\[3pt]
+$\downarrow$ \hspace{4pt} \texttt{check\_reserve}\\[3pt]
+Falla $\to$ planificador, hasta 2 intentos\\
+Salida $\to$ explicación $\to$ confirmación de parada\\
+\end{tabular}
+\caption{Flujo funcional. El nodo de aclaración termina el turno con una pregunta. La confirmación ocurre al intentar activar el plan en la interfaz.}
+\label{fig:flow}
+\end{figure}
+
+\subsection{Herramientas de planificación y verificación}
+La herramienta Python simula la energía por tramo con consumo proporcional a la distancia y una contribución de energía potencial. En un ascenso ajusta la demanda con la eficiencia del motor; en un descenso descuenta la fracción recuperable. La conversión por capacidad nominal de 60 kWh produce un cambio en el estado de carga. El vehículo dispone de conector CCS2 y la carga de una parada apunta al 80\%. Las eficiencias, la masa y el consumo base pertenecen al archivo de configuración del escenario.
+
+Cada opción suma tiempo de conducción, espera y carga. El entorno también puede sumar minutos a un tramo en ambos sentidos. El planificador aplica ese retraso a una copia del grafo y conserva las distancias y la energía por tramo. Un \texttt{RunnableParallel} evalúa el mínimo de tiempo total y el máximo de batería de llegada sobre los mismos candidatos. Se aplica la reserva al inicio, en los extremos de los tramos, en la estación y en el destino. El nodo \texttt{check\_reserve} vuelve a comprobar los resultados entregados a la interfaz. Si la restricción falla, anota la reserva exigida y devuelve el control al planificador. La segunda búsqueda duplica el límite normal de caminos, descarta candidatos que infringen la restricción y mantiene el umbral solicitado. Si ambos intentos fallan, el turno termina como inviable.
+
+\subsection{Explicación y control humano}
+Las plantillas de extracción, explicación general y comparación definen roles de sistema, variables y formato de respuesta. Para una comparación, el código calcula de forma explícita las diferencias de minutos y de puntos porcentuales de llegada. El modelo las usa para redactar el compromiso en español, contempla opciones equivalentes y puede explicar por qué no hay una alternativa. La explicación puede verse junto a los valores calculados del simulador.
+
+La técnica avanzada elegida es \emph{human-in-the-loop}. La interfaz puede mostrar una recomendación con una estación antes de permitir pasar a la simulación. Una confirmación habilita la carga propuesta; un rechazo conserva el control del conductor y detiene esa ejecución. Cuando una incidencia genera otra parada, se aplica de nuevo el control. Esta decisión humana es una acción sobre una propuesta calculada, distinta de reportar los datos mínimos de la solicitud.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{confirmacion_urbana.png}
+\caption{Confirmación humana en la interfaz de prueba. Izquierda: avanzar está deshabilitado hasta aceptar la parada. Derecha: controles disponibles después de aceptar CEN-01.}
+\end{figure}
+
+\section{Configuración experimental}
+\subsection{Casos y criterios}
+La batería fija está versionada en archivos YAML. Contiene 22 escenarios, de los cuales varios tienen más de un turno. Cada uno declara sus mensajes, las intenciones esperadas y, cuando corresponde, los campos recuperados, factibilidad, estación esperada o prohibida, ramas distintas, campos ambiguos o número de intentos. Los turnos cubren \texttt{plan}, \texttt{compare}, \texttt{replan} y \texttt{clarify}. Dos consultas nuevas dejan abierta la ciudad de origen o la de destino.
+
+En los 27 turnos, se identificaron 16 escenarios que pasan por \texttt{plan}, tres por \texttt{compare}, cuatro por \texttt{replan} y cuatro por \texttt{clarify}. Un escenario cuenta una vez por cada ruta visitada. Entre los casos se incluyen dos viajes con un conector incompatible, estaciones congestionadas, estaciones fuera de servicio y un desvío por tráfico. La validación también comprueba que una alternativa de mayor batería sea distinta de la opción más rápida cuando el caso lo exige.
+
+El modo determinista ejecuta todo el conjunto con extracción por reglas y redacción de plantillas. Se contrasta la factibilidad y los objetivos definidos por caso con un oráculo que enumera todos los caminos simples. Como comparte el cálculo de energía de cada camino con el planificador, el oráculo permite verificar la búsqueda pero no valida el consumo frente a un vehículo real. La fidelidad numérica cuenta coincidencias con las cifras de referencia y no sustituye una revisión del significado de la explicación.
+
+Los experimentos de inferencia utilizan \texttt{gemma4:e4b} en Ollama, contexto de 2048 tokens y procesamiento local. E1 y E2 usan los mismos cuatro casos iniciales, uno por intención. E3 usa tres conversaciones de varios turnos del mismo catálogo. Los subconjuntos permiten repetir pruebas en CPU en un plazo razonable. Se publican datos individuales de acierto, tiempo y error para que las tablas puedan recalcularse.
+
+\subsection{E1 y E2: muestreo y prompting}
+E1 mantiene el prompt few-shot y ejecuta tres repeticiones por cada configuración de temperatura, top-p y top-k. Mide exactitud de intenciones, coincidencia entre las tres predicciones de cada caso y tiempo medio por llamada. Se varían los tres parámetros como perfiles completos; el diseño no permite atribuir diferencias a uno de ellos por separado. E2 fija el perfil determinista y compara zero-shot, few-shot y CoT guiado. Para que la extracción de la etiqueta sea idéntica, los tres usan el mismo esquema de JSON y la misma regla de puntuación. E2 reutiliza la primera repetición del perfil determinista para few-shot.
+
+La configuración operativa usa temperatura 0.0, top-p 0.9 y top-k 20 en la extracción. La explicación y comparación usan 0.5, 0.9 y 40, para habilitar variación de redacción dentro de los datos verificados. Los nodos de cálculo y comprobación operan mediante código determinista y no tienen parámetros de inferencia.
+
+\subsection{E3: memoria de conversación}
+Los brazos con y sin memoria ejecutan las mismas herramientas y el mismo modelo de extracción. En el brazo sin memoria se cambia de identificador de conversación en cada turno, pero se conserva el entorno de estaciones. Ambos usan plantilla de explicación para que las llamadas y latencias reflejen la diferencia en la extracción y no el estilo de redacción. Se requiere acertar todas las intenciones y los campos esperados finales para marcar una conversación como éxito.
+
+\section{Resultados}
+\input{results_urbano.tex}
+
+La línea base determinista resolvió los 22 casos. Identificó 27 de 27 intenciones y acertó 19 de 19 comprobaciones de factibilidad, incluidas cuatro replanificaciones. Se observaron 80 de 80 coincidencias en los campos y condiciones de aclaración evaluados. El caso de reserva imposible activa la comprobación y registra dos intentos. Estos recuentos corresponden al conjunto fijo, que incluye casos de prueba específicamente preparados para los límites del prototipo.
+
+
+\subsection{Ejemplos de variabilidad urbana}
+En el trayecto de Quitumbe a Centro Histórico, con 90\% de batería, la ruta de menor tiempo emplea 21 minutos y llega con 86.6\% de carga. Pasar por El Recreo emplea 27 minutos y llega con 87.4\%. El conductor gana cerca de 0.8 puntos porcentuales si acepta seis minutos más.
+
+En un segundo trayecto, la simulación parte del Centro Histórico hacia Bicentenario con 90\% y reserva del 15\%. En condiciones base, el recorrido de menor tiempo pasa por El Ejido y La Carolina. Un retraso simulado de 15 minutos entre el Centro y El Ejido causa una nueva búsqueda. El vehículo puede llegar en 34 minutos por La Floresta, mientras que conservar el camino inicial exigiría 48 minutos. El retraso representa una demora de circulación, con el consumo por tramo constante en este experimento.
+
+\begin{table}[!t]
+\centering
+\caption{Variación de ruta Centro Histórico--Bicentenario por tráfico}
+\label{tab:worked}
+\begin{tabular}{l l r}
+\toprule
+Entorno & Itinerario intermedio & Tiempo (min)\\
+\midrule
+Base & El Ejido, La Carolina & 33\\
+Con retraso, sin desvío & El Ejido, La Carolina & 48\\
+Con retraso, replanificado & La Floresta, La Carolina & 34\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En el caso de carga, la recomendación Quitumbe--Bicentenario con 18\% elige una estación del Centro Histórico. Si queda fuera de servicio, se evalúa una parada alternativa en El Recreo. La interfaz detiene la simulación a la espera de la confirmación de esa nueva parada. Las estaciones y estados del ejemplo corresponden al escenario controlado.
+
+\section{Discusión}
+\subsection{Fallo reproducible}
+En \texttt{s22} el conductor pide salir de Quitumbe hacia Centro Histórico con 10\% de batería y una reserva del 20\%. La implementación anterior descartaba los caminos inviables durante la búsqueda y seguía directamente a la explicación. Esa salida era físicamente razonable, pero el grafo no exhibía la devolución de la restricción al planificador pedida por el requisito R7.
+
+Después del ajuste, la traza es \texttt{extract}, \texttt{plan}, ramas de tiempo y batería, \texttt{check\_reserve}, \texttt{plan}, las mismas ramas, \texttt{check\_reserve} y \texttt{explain}. En el segundo paso por \texttt{plan}, la traza retiene explícitamente el umbral del 20\%. Se amplían candidatos sin reducir la reserva ni añadir una parada arbitraria. Como el umbral ya se incumple al salir, el resultado final es inviable. Una prueba verifica tanto la presencia de la restricción como el límite de dos intentos.
+
+\subsection{Limitaciones}
+La red aproxima conexiones urbanas y opera con datos sintéticos. El retraso se mantiene mientras el escenario está activo, sin modelar el tráfico por carril, consumo auxiliar durante la espera, ni cambios de velocidad en tiempo real. El cálculo aproxima regeneración y consumo mediante coeficientes constantes y no incluye viento, temperatura, velocidad variable ni capacidad degradada. El tiempo de recarga se estima sin una curva dependiente del estado de carga. La búsqueda usa un número limitado de rutas y un único perfil de vehículo. Una explicación puede requerir revisión humana aunque cite números presentes en la salida de las herramientas.
+
+Las muestras de E1 a E3 son pequeñas. Los tiempos dependen de calentamiento, carga de CPU y tamaño del contexto. El contraste de estrategias registra diferencias observadas, pero no permite estimar en general la fiabilidad del sistema para cualquier forma de pregunta. La interfaz hace visible el modelo utilizado, su latencia y los casos que necesitaron reglas o plantillas de respaldo.
+
+\section{Conclusiones y trabajo futuro}
+VoltRoute convierte una solicitud en español en una decisión simulada de movilidad y permite auditar qué parte de la respuesta proviene del modelo y qué parte del cálculo. El usuario puede decidir si el aumento de batería de llegada compensa el tiempo adicional y confirmar personalmente la parada. El reintento explícito muestra por qué una condición puede ser inviable y permite conservar la reserva como restricción.
+
+Un siguiente estudio podría ampliar el corredor, calibrar los parámetros con recorridos conocidos y evaluar más vehículos y estrategias de carga. También sería útil medir la calidad semántica de las comparaciones con revisión independiente y añadir una batería de ambigüedades que combinen varios datos contradictorios en conversaciones con memoria.
+
+\begin{thebibliography}{00}
+\bibitem{yao} S. Yao \emph{et al.}, ``ReAct: Synergizing reasoning and acting in language models,'' in \emph{Proc. ICLR}, 2023. [Online]. Available: \url{https://arxiv.org/abs/2210.03629}
+\bibitem{wei} J. Wei \emph{et al.}, ``Chain-of-thought prompting elicits reasoning in large language models,'' in \emph{Advances in Neural Information Processing Systems}, vol. 35, 2022. [Online]. Available: \url{https://arxiv.org/abs/2201.11903}
+\bibitem{yen} J. Y. Yen, ``Finding the K shortest loopless paths in a network,'' \emph{Management Science}, vol. 17, no. 11, pp. 712--716, 1971.
+\bibitem{networkx} NetworkX Developers, ``shortest\_simple\_paths,'' \emph{NetworkX Documentation}. [Online]. Available: \url{https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.simple_paths.shortest_simple_paths.html}
+\bibitem{quito} Municipio del Distrito Metropolitano de Quito, \emph{Plan Metropolitano de Desarrollo y Ordenamiento Territorial 2021--2033}, mapa de centralidades. [En línea]. Disponible: \url{https://zonales.quito.gob.ec/wp-content/uploads/PMDOT-2021-2033-1.pdf}
+\end{thebibliography}
+
+\clearpage
+\appendices
+\section{Registro de uso de IA}
+Codex asistió con la revisión de los requisitos, la adaptación urbana, la simulación de tráfico, el bucle de reserva, la confirmación de carga, los prompts y los escenarios, los scripts de evaluación y este borrador de informe. Las métricas se obtuvieron de ejecuciones registradas, separadas del texto redactado con ayuda de IA. Los valores de rutas se contrastaron con las herramientas del repositorio y el caso de reserva se verificó con una prueba de regresión. La validación de la entrega y la explicación de las decisiones durante la defensa corresponden al equipo.
+\end{document}

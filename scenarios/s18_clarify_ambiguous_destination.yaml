@@ -1,0 +1,11 @@
+id: s18_clarify_ambiguous_destination
+category: clarify
+messages:
+- Salgo de Quitumbe con 85% y reserva del 15%. Todavía no decido si mi destino es La Carolina o Bicentenario.
+env:
+  stations: {}
+expected:
+  intents:
+  - clarify
+  missing_fields:
+  - destination

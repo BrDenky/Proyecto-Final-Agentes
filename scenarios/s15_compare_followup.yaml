@@ -1,0 +1,18 @@
+id: s15_compare_followup
+category: compare
+messages:
+- Voy de Quitumbe a Bicentenario con 90% y reserva del 15%.
+- ¿Y si quiero llegar con más batería?
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  - compare
+  trip:
+    origin: quitumbe
+    destination: bicentenario
+    soc_pct: 90
+    reserve_pct: 15
+  feasible: true
+  expect_distinct_branches: true

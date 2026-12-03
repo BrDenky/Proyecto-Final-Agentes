@@ -1,0 +1,16 @@
+id: s06_low_battery_from_floresta
+category: low_battery
+messages:
+- Salgo de La Floresta hacia Bicentenario con 16% y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: floresta
+    destination: bicentenario
+    soc_pct: 16
+    reserve_pct: 15
+  feasible: true
+  expected_station: CAR-01

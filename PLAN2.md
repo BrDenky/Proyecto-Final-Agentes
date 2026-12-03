@@ -1,5 +1,7 @@
 # VoltRoute — Plan 2: lo que falta
 
+Plan de trabajo archivado de la versión interprovincial. Los comandos y requisitos vigentes para la aplicación urbana están en el [README](README.md).
+
 > Continuación de [PLAN.md](PLAN.md). Estado al 24/11/2026: el código de las fases 1–5 está escrito y los 16 tests pasan (`pytest`), pero el sistema **no ha sido validado con un LLM real**.
 
 ---

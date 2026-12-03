@@ -35,16 +35,16 @@ def test_regen_reduces_consumption() -> None:
     assert segment_energy_kwh(downhill, vehicle) < segment_energy_kwh(flat, vehicle)
 
 
-def test_ambato_banos_asymmetry() -> None:
-    """Bajar de Ambato a Baños consume mucho menos que subir de Baños a Ambato."""
+def test_mariscal_floresta_asymmetry() -> None:
+    """La subida de La Mariscal a La Floresta consume más que el regreso."""
     vehicle = load_vehicle()
     graph = load_corridor()
-    seg_down = graph["ambato"]["banos"]["segment"]
-    seg_up = graph["banos"]["ambato"]["segment"]
+    seg_down = graph["floresta"]["mariscal"]["segment"]
+    seg_up = graph["mariscal"]["floresta"]["segment"]
     e_down = segment_energy_kwh(seg_down, vehicle)
     e_up = segment_energy_kwh(seg_up, vehicle)
     assert e_down < e_up
-    assert e_up - e_down > 5.0
+    assert e_up - e_down > 0.3
 
 
 def test_kwh_preset_plan_b() -> None:

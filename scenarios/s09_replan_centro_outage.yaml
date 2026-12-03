@@ -1,0 +1,22 @@
+id: s09_replan_centro_outage
+category: replan
+messages:
+- Voy de Quitumbe a Bicentenario con 18% y reserva del 15%.
+- Estoy en El Recreo con 17%, la estación del Centro Histórico (CEN-01) está fuera de servicio.
+env:
+  stations: {}
+oracle_env:
+  stations:
+    CEN-01: out_of_service
+expected:
+  intents:
+  - plan
+  - replan
+  trip:
+    origin: recreo
+    destination: bicentenario
+    soc_pct: 17
+    reserve_pct: 15
+  feasible: true
+  expected_station: REC-01
+  forbidden_station: CEN-01

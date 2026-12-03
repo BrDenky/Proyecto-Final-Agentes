@@ -5,8 +5,8 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "voltroute"
 version = "0.1.0"
-description = "Planificación y replanificación de rutas para vehículos eléctricos en un corredor montañoso simulado"
-readme = "PLAN.md"
+description = "Planificación y replanificación de rutas para vehículos eléctricos en una red urbana simulada de Quito"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "pydantic>=2.7",

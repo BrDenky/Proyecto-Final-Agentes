@@ -1,0 +1,23 @@
+id: s11_replan_charger_queue
+category: replan
+messages:
+- Voy de Quitumbe a Bicentenario con 18% y reserva del 15%.
+- Voy por El Recreo con 17% de batería y CEN-01 está ocupada con 40 min de espera.
+env:
+  stations: {}
+oracle_env:
+  stations:
+    CEN-01:
+      status: busy
+      est_wait_min: 40
+expected:
+  intents:
+  - plan
+  - replan
+  trip:
+    origin: recreo
+    destination: bicentenario
+    soc_pct: 17
+    reserve_pct: 15
+  feasible: true
+  expected_station: REC-01

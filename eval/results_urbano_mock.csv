@@ -1,0 +1,2 @@
+model,mode,prompt_version,intent_acc_pct,field_acc_pct,feasibility_pct,replan_pct,fidelity_pct,fallback_pct,extract_fallback_turns,explain_fallback_turns,total_turns,avg_latency_s,median_latency_s,counts
+mock-deterministic,mock,v1.3,100.0,100.0,100.0,100.0,100.0,0.0,0,0,27,0.217,0.219,"intent 27/27, campos 80/80, fact 19/19, replan 4/4, fidelidad 161/161, fallback 0/27"

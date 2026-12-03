@@ -120,13 +120,27 @@ class EnvState(BaseModel):
 
     stations: dict[str, Station]
     vehicle: VehicleProfile
+    traffic_delays_min: dict[str, float] = Field(default_factory=dict)
 
     def clone(self) -> EnvState:
         """Crea una copia profunda del estado del entorno."""
         return EnvState(
             stations={k: v.model_copy() for k, v in self.stations.items()},
             vehicle=self.vehicle.model_copy(),
+            traffic_delays_min=dict(self.traffic_delays_min),
         )
+
+    def traffic_delay(self, origin: str, destination: str) -> float:
+        return self.traffic_delays_min.get("/".join(sorted((origin, destination))), 0.0)
+
+    def with_traffic_delay(self, origin: str, destination: str, minutes: float) -> EnvState:
+        updated = self.clone()
+        key = "/".join(sorted((origin, destination)))
+        if minutes > 0:
+            updated.traffic_delays_min[key] = minutes
+        else:
+            updated.traffic_delays_min.pop(key, None)
+        return updated
 
     def with_station_update(
         self,
@@ -150,6 +164,7 @@ class EnvState(BaseModel):
         return {
             "stations": {k: v.model_dump() for k, v in self.stations.items()},
             "vehicle": self.vehicle.model_dump(),
+            "traffic_delays_min": dict(self.traffic_delays_min),
         }
 
     @classmethod
@@ -157,7 +172,7 @@ class EnvState(BaseModel):
         """Reconstruye EnvState desde un snapshot serializado."""
         stations = {k: Station(**v) for k, v in (data.get("stations") or {}).items()}
         vehicle = VehicleProfile(**data["vehicle"])
-        return cls(stations=stations, vehicle=vehicle)
+        return cls(stations=stations, vehicle=vehicle, traffic_delays_min=data.get("traffic_delays_min", {}))
 
 
 class Leg(BaseModel):

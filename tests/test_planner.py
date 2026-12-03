@@ -58,72 +58,45 @@ def test_planner_matches_oracle_all_od_pairs() -> None:
 
 
 def test_incompatible_connector_skipped_and_infeasible() -> None:
-    """AMB-01 (CHAdeMO) nunca se usa para vehículo CCS2."""
     graph = load_corridor()
     env = default_env_state()
-
-    # Quito -> Guaranda con 50% necesita carga y debe evitar AMB-01 usando LAT-01
-    trip_ok = Trip(origin="quito", destination="guaranda", soc_pct=50.0, reserve_pct=15.0)
-    opts_ok = plan_route(trip_ok, env, graph=graph)
-    res_ok = select_min_time(opts_ok)
-    assert res_ok.feasible is True
-    assert res_ok.option is not None
-    assert res_ok.option.charging_stop is not None
-    assert res_ok.option.charging_stop.station_id == "LAT-01"
-    for opt in opts_ok:
-        if opt.charging_stop:
-            assert opt.charging_stop.station_id != "AMB-01"
-
-    # Ambato -> Riobamba con 25% y reserva 15%: necesita cargar, pero AMB-01 es CHAdeMO
-    trip_bad = Trip(origin="ambato", destination="riobamba", soc_pct=25.0, reserve_pct=15.0)
-    opts_bad = plan_route(trip_bad, env, graph=graph)
-    assert opts_bad == []
-    reason = diagnose_infeasibility(graph, trip_bad, env)
-    assert "AMB-01" in reason or "CHAdeMO" in reason
+    trip = Trip(origin="mariscal", destination="bicentenario", soc_pct=16, reserve_pct=15)
+    options = plan_route(trip, env, graph=graph)
+    assert select_min_time(options).option.charging_stop.station_id == "CAR-01"
+    assert all(o.charging_stop is None or o.charging_stop.station_id != "MAR-01" for o in options)
+    for station in ("CAR-01", "CEN-01", "REC-01"):
+        env = env.with_station_update(station, "out_of_service")
+    assert not plan_route(trip, env, graph=graph)
+    assert "MAR-01" in diagnose_infeasibility(graph, trip, env)
 
 
 def test_outage_and_total_infeasibility() -> None:
-    """Caída de ALA-01 redirige a RIO-01; caída de ambas vuelve infactible Quito->Cuenca@65%."""
     graph = load_corridor()
     env = default_env_state()
-
-    env_ala_down = env.with_station_update("ALA-01", "out_of_service")
-    trip_rio = Trip(origin="riobamba", destination="cuenca", soc_pct=40.0, reserve_pct=15.0)
-    res_rio = select_min_time(plan_route(trip_rio, env_ala_down, graph=graph))
-    assert res_rio.feasible is True
-    assert res_rio.option is not None
-    assert res_rio.option.charging_stop is not None
-    assert res_rio.option.charging_stop.station_id == "RIO-01"
-
-    env_both_down = env_ala_down.with_station_update("RIO-01", "out_of_service")
-    trip_inf = Trip(origin="quito", destination="cuenca", soc_pct=65.0, reserve_pct=15.0)
-    opts_inf = plan_route(trip_inf, env_both_down, graph=graph)
-    reason = diagnose_infeasibility(graph, trip_inf, env_both_down)
-    res_inf = select_min_time(opts_inf, reason=reason)
-    assert res_inf.feasible is False
-    assert res_inf.reason is not None
-    assert "ALA-01" in res_inf.reason or "RIO-01" in res_inf.reason
+    trip = Trip(origin="quitumbe", destination="bicentenario", soc_pct=18, reserve_pct=15)
+    assert select_min_time(plan_route(trip, env, graph=graph)).option.charging_stop.station_id == "CEN-01"
+    env = env.with_station_update("CEN-01", "out_of_service")
+    assert select_min_time(plan_route(trip, env, graph=graph)).option.charging_stop.station_id == "REC-01"
+    for station in ("CAR-01", "REC-01"):
+        env = env.with_station_update(station, "out_of_service")
+    assert not plan_route(trip, env, graph=graph)
+    assert "fuera de servicio" in diagnose_infeasibility(graph, trip, env)
 
 
 def test_busy_station_adds_wait_and_compare_branches_differ() -> None:
-    """Estación ocupada suma espera; Latacunga->Cuenca@85% produce ramas distintas min_time vs max_soc."""
     graph = load_corridor()
     env = default_env_state()
-
-    trip_cmp = Trip(origin="latacunga", destination="cuenca", soc_pct=85.0, reserve_pct=15.0)
-    opts = plan_route(trip_cmp, env, graph=graph)
-    r_time = select_min_time(opts)
-    r_soc = select_max_soc(opts)
-    assert r_time.feasible and r_soc.feasible
-    assert r_time.option is not None and r_soc.option is not None
-    assert r_time.option.total_time_min < r_soc.option.total_time_min
-    assert r_soc.option.arrival_soc_pct > r_time.option.arrival_soc_pct
-
-    # Si RIO-01 está muy congestionada, el tiempo total aumenta reflejando est_wait_min
-    env_busy = env.with_station_update("RIO-01", "busy", est_wait_min=50.0)
-    trip_lat_ala = Trip(origin="latacunga", destination="alausi", soc_pct=45.0, reserve_pct=15.0)
-    base_res = select_min_time(plan_route(trip_lat_ala, env, graph=graph))
-    busy_res = select_min_time(plan_route(trip_lat_ala, env_busy, graph=graph))
-    assert base_res.feasible and busy_res.feasible
-    assert base_res.option is not None and busy_res.option is not None
-    assert busy_res.option.total_time_min >= base_res.option.total_time_min
+    trip = Trip(origin="quitumbe", destination="centro", soc_pct=90, reserve_pct=15)
+    options = plan_route(trip, env, graph=graph)
+    fastest = select_min_time(options).option
+    highest_charge = select_max_soc(options).option
+    assert fastest.route != highest_charge.route
+    assert fastest.total_time_min < highest_charge.total_time_min
+    assert highest_charge.arrival_soc_pct > fastest.arrival_soc_pct
+    low_charge = Trip(origin="recreo", destination="bicentenario", soc_pct=17, reserve_pct=15)
+    busy = env.with_station_update("CEN-01", "busy", est_wait_min=40)
+    base_option = select_min_time(plan_route(low_charge, env, graph=graph)).option
+    busy_option = select_min_time(plan_route(low_charge, busy, graph=graph)).option
+    assert base_option.charging_stop.station_id == "CEN-01"
+    assert busy_option.charging_stop.station_id == "REC-01"
+    assert busy_option.total_time_min > base_option.total_time_min

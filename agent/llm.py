@@ -10,9 +10,9 @@ import urllib.error
 import urllib.request
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from agent.prompts import PROMPT_VERSION, build_explanation_prompt, build_extraction_prompt
+from agent.prompts import PROMPT_VERSION, build_comparison_prompt, build_explanation_prompt, build_extraction_prompt
 from core.corridor import load_nodes, normalize_node_name, strip_accents
 from core.models import Node, PlanResult, Trip
 
@@ -24,7 +24,7 @@ _THINKING_MODEL_PREFIXES = ("gemma4", "qwen3", "deepseek-r1", "qwq")
 class StationEventExtract(BaseModel):
     """Cambio de estado de una estación mencionado por el usuario."""
 
-    station_id: str | None = Field(default=None, description="ID como ALA-01 o RIO-01 si se menciona.")
+    station_id: str | None = Field(default=None, description="ID como CEN-01 o CAR-01 si se menciona.")
     node_name: str | None = Field(default=None, description="Ciudad de la estación si se menciona.")
     status: Literal["available", "out_of_service", "busy"] = "out_of_service"
     wait_min: float | None = Field(default=None, description="Minutos de espera si está ocupada.")
@@ -40,6 +40,12 @@ class ExtractedRequest(BaseModel):
     soc_pct: float | None = None
     reserve_pct: float | None = None
     station_events: list[StationEventExtract] = Field(default_factory=list)
+    ambiguous_fields: list[Literal["origin", "destination", "soc_pct", "reserve_pct"]] = Field(default_factory=list)
+
+    @field_validator("soc_pct", "reserve_pct")
+    @classmethod
+    def valid_percentage(cls, value: float | None) -> float | None:
+        return value if value is None or 0 <= value <= 100 else None
 
 
 def list_installed_ollama_models(
@@ -180,7 +186,7 @@ def extract_regex_fallback(
 
     # 1. Eventos de estación
     station_events: list[StationEventExtract] = []
-    station_ids = re.findall(r"\b(lat-01|amb-01|rio-01|ala-01)\b", norm)
+    station_ids = re.findall(r"\b([a-z]{3}-\d{2})\b", norm)
     outage_kw = bool(
         re.search(
             r"fuera de servicio|caid[ao]|no funciona|danad[ao]|inoperativ[ao]|sin servicio|cerrad[ao]",
@@ -209,11 +215,11 @@ def extract_regex_fallback(
                 )
         else:
             st_city_match = re.search(
-                r"(?:estacion|cargador|electrolinera|punto)\s+(?:de\s+)?([a-z]+)",
+                r"(?:estacion|cargador|electrolinera|punto)\s+(?:de\s+)?([a-z]+(?:\s+[a-z]+){0,2})",
                 norm,
             )
             if st_city_match:
-                cand = normalize_node_name(st_city_match.group(1), nodes=nodes)
+                cand = _extract_city_candidate(st_city_match.group(1), nodes)
                 if cand:
                     station_events.append(
                         StationEventExtract(
@@ -266,19 +272,19 @@ def extract_regex_fallback(
         current_node = _extract_city_candidate(loc_match.group(1), nodes)
 
     route_match = re.search(
-        r"(?:desde|salgo\s+de|de)\s+([a-z]+)\s+(?:a|hasta|hacia|para)\s+([a-z]+)",
+        r"\b(?:desde|salgo\s+de|de)\s+([a-z]+(?:\s+[a-z]+){0,2}?)\s+(?:a|hasta|hacia|para)\s+([a-z]+(?:\s+[a-z]+){0,2})",
         norm,
     )
     if route_match:
-        origin = normalize_node_name(route_match.group(1), nodes=nodes)
-        destination = normalize_node_name(route_match.group(2), nodes=nodes)
+        origin = _extract_city_candidate(route_match.group(1), nodes)
+        destination = _extract_city_candidate(route_match.group(2), nodes)
     else:
-        dest_match = re.search(r"(?:ir\s+a|viajar\s+a|hacia|destino(?:\s+a)?|para)\s+([a-z]+)", norm)
+        dest_match = re.search(r"(?:ir\s+a|viajar\s+a|hacia|destino(?:\s+a)?|para)\s+([a-z]+(?:\s+[a-z]+){0,2})", norm)
         if dest_match:
-            destination = normalize_node_name(dest_match.group(1), nodes=nodes)
-        orig_match = re.search(r"(?:salgo\s+de|desde)\s+([a-z]+)", norm)
+            destination = _extract_city_candidate(dest_match.group(1), nodes)
+        orig_match = re.search(r"(?:salgo\s+de|desde)\s+([a-z]+(?:\s+[a-z]+){0,2})", norm)
         if orig_match:
-            origin = normalize_node_name(orig_match.group(1), nodes=nodes)
+            origin = _extract_city_candidate(orig_match.group(1), nodes)
 
     # 4. Intención
     compare_kw = bool(
@@ -299,6 +305,17 @@ def extract_regex_fallback(
     else:
         intent = "plan"
 
+    ambiguous = []
+    for field, pattern in (
+        ("origin", r"\b(?:salgo|saldr[eia]|saldre|parto|origen)\s+(?:sera\s+|es\s+)?(?:de\s+)?([a-z]+(?:\s+[a-z]+){0,2}?)\s+o\s+([a-z]+(?:\s+[a-z]+){0,2})\b"),
+        ("destination", r"\b(?:destino\s+es|ir\s+a|viajar\s+a)\s+([a-z]+(?:\s+[a-z]+){0,2}?)\s+o\s+([a-z]+(?:\s+[a-z]+){0,2})\b"),
+    ):
+        alternative = re.search(pattern, norm)
+        if alternative:
+            left, right = (_extract_city_candidate(city, nodes) for city in alternative.groups())
+            if left and right and left != right:
+                ambiguous.append(field)
+
     return ExtractedRequest(
         intent=intent,
         origin=origin,
@@ -307,6 +324,7 @@ def extract_regex_fallback(
         soc_pct=soc_pct,
         reserve_pct=reserve_pct,
         station_events=station_events,
+        ambiguous_fields=ambiguous,
     )
 
 
@@ -380,6 +398,30 @@ def _describe_single_result(label: str, payload: dict[str, Any]) -> str:
     )
 
 
+def _comparison_deltas(time: PlanResult | None, charge: PlanResult | None) -> dict[str, float]:
+    if not time or not time.option or not charge or not charge.option:
+        return {}
+    return {
+        "extra_time_min": round(charge.option.total_time_min - time.option.total_time_min, 1),
+        "extra_arrival_soc_points": round(charge.option.arrival_soc_pct - time.option.arrival_soc_pct, 1),
+    }
+
+
+def _complete_trade_off(text: str, deltas: dict[str, float]) -> str:
+    if not deltas or not any(deltas.values()):
+        return text
+    time = deltas["extra_time_min"]
+    charge = deltas["extra_arrival_soc_points"]
+    normalized = text.casefold().replace(",", ".")
+    time_number = re.escape(f"{time:g}")
+    charge_number = re.escape(f"{charge:g}")
+    time_mentioned = re.search(rf"(?<![\d.]){time_number}(?:\.0)?\s+min", normalized)
+    charge_mentioned = re.search(rf"(?<![\d.]){charge_number}(?:\.0)?\s+puntos porcentuales", normalized)
+    if time_mentioned and charge_mentioned:
+        return text
+    return f"{text}\n\nElegir la opción de mayor batería suma {time:.1f} min y {charge:.1f} puntos porcentuales al llegar."
+
+
 def template_explanation(
     intent: str | None,
     trip: Trip | None,
@@ -395,11 +437,12 @@ def template_explanation(
         p_soc = _format_option_summary(result_soc, node_map)
         if not p_time.get("feasible") and not p_soc.get("feasible"):
             return f"No se encontró ninguna ruta factible. {p_time.get('reason')}"
-        return (
+        description = (
             "Comparación de rutas:\n"
             f"- {_describe_single_result('Menor tiempo total', p_time)}\n"
             f"- {_describe_single_result('Mayor batería al llegar', p_soc)}"
         )
+        return _complete_trade_off(description, _comparison_deltas(result_time, result_soc))
 
     target = selected or result_time
     payload = _format_option_summary(target, node_map)
@@ -426,12 +469,16 @@ class VoltRouteLLM:
         nodes: dict[str, Node] | None = None,
         requested_model: str | None = None,
         model_fallback_warning: str | None = None,
+        sampling: dict[str, dict[str, float | int]] | None = None,
+        timeout_s: float = 90.0,
     ) -> None:
         self.model = model
         self.requested_model = requested_model or model
         self.model_fallback_warning = model_fallback_warning
         self.base_url = base_url
         self.temperature = temperature
+        self.sampling = sampling or {}
+        self.timeout_s = timeout_s
         self.num_ctx = num_ctx
         self.keep_alive = keep_alive
         self.reasoning = reasoning
@@ -440,6 +487,7 @@ class VoltRouteLLM:
         self.nodes = nodes or load_nodes()
         self._extract_prompt = build_extraction_prompt()
         self._explain_prompt = build_explanation_prompt()
+        self._compare_prompt = build_comparison_prompt()
 
     def _build_meta(
         self,
@@ -450,8 +498,8 @@ class VoltRouteLLM:
         error: str | None = None,
         retries: int | None = None,
     ) -> dict[str, Any]:
-        used_fallback = method_category in ("regex_fallback", "template_fallback") or bool(
-            self.model_fallback_warning
+        used_fallback = method_category in ("regex_fallback", "template_fallback") or (
+            method_category != "mock" and self.model != self.requested_model
         )
         effective_model = "deterministic" if method_category == "mock" else self.model
         meta: dict[str, Any] = {
@@ -496,7 +544,7 @@ class VoltRouteLLM:
             )
         return meta
 
-    def _build_client(self, use_reasoning: bool | None) -> Any:
+    def _build_client(self, use_reasoning: bool | None, stage: str = "extract") -> Any:
         from langchain_ollama import ChatOllama
 
         kwargs: dict[str, Any] = {
@@ -505,6 +553,10 @@ class VoltRouteLLM:
             "temperature": self.temperature,
             "num_ctx": self.num_ctx,
             "keep_alive": self.keep_alive,
+            "client_kwargs": {"timeout": self.timeout_s},
+            "top_p": 0.9,
+            "top_k": 20,
+            **self.sampling.get(stage, {}),
         }
         if use_reasoning is not None:
             kwargs["reasoning"] = use_reasoning
@@ -537,10 +589,7 @@ class VoltRouteLLM:
             if trip is not None
             else "Ninguno (conversación nueva)."
         )
-        messages = self._extract_prompt.format_messages(
-            trip_context=trip_ctx,
-            user_text=user_text,
-        )
+        prompt_input = {"trip_context": trip_ctx, "user_text": user_text}
 
         last_err: str | None = None
         use_reasoning = self.reasoning
@@ -555,7 +604,7 @@ class VoltRouteLLM:
                     ExtractedRequest,
                     method="json_schema",
                 )
-                result = structured.invoke(messages)
+                result = (self._extract_prompt | structured).invoke(prompt_input)
                 if isinstance(result, ExtractedRequest):
                     return result, self._build_meta(
                         stage="extract",
@@ -586,7 +635,7 @@ class VoltRouteLLM:
                         if self.force_extract_error:
                             raise ValueError("Error simulado de esquema JSON en reintento.")
                         raw_client = self._build_client(use_reasoning)
-                        retry_msgs = list(messages) + [
+                        retry_msgs = self._extract_prompt.format_messages(**prompt_input) + [
                             (
                                 "human",
                                 "Responde ÚNICAMENTE con un objeto JSON válido con las claves: "
@@ -638,29 +687,34 @@ class VoltRouteLLM:
             )
 
         trip_payload = trip.model_dump() if trip is not None else {}
+        deltas = {}
         if intent == "compare":
             result_payload: dict[str, Any] = {
                 "min_time": _format_option_summary(result_time, self.nodes),
                 "max_soc": _format_option_summary(result_soc, self.nodes),
             }
+            deltas = _comparison_deltas(result_time, result_soc)
+            if deltas:
+                result_payload["trade_off"] = deltas
         else:
             result_payload = _format_option_summary(selected or result_time, self.nodes)
 
-        messages = self._explain_prompt.format_messages(
-            intent=intent or "plan",
-            trip_json=json.dumps(trip_payload, ensure_ascii=False),
-            result_json=json.dumps(result_payload, ensure_ascii=False, indent=2),
-        )
+        prompt = self._compare_prompt if intent == "compare" else self._explain_prompt
+        prompt_input = {
+            "intent": intent or "plan",
+            "trip_json": json.dumps(trip_payload, ensure_ascii=False),
+            "result_json": json.dumps(result_payload, ensure_ascii=False, separators=(",", ":")),
+        }
 
         use_reasoning = self.reasoning
         for attempt in range(2):
             try:
-                client = self._build_client(use_reasoning)
-                resp = client.invoke(messages)
+                client = self._build_client(use_reasoning, stage="explain")
+                resp = (prompt | client).invoke(prompt_input)
                 text = _strip_think_and_fences(str(resp.content))
                 if not text:
                     raise ValueError("Respuesta vacía del LLM en explain.")
-                return text, self._build_meta(
+                return _complete_trade_off(text, deltas), self._build_meta(
                     stage="explain",
                     method="ollama_explain",
                     method_category="llm",

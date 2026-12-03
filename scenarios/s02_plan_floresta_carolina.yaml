@@ -1,0 +1,15 @@
+id: s02_plan_floresta_carolina
+category: normal_plan
+messages:
+- Voy de La Floresta a La Carolina con la mitad de batería y una reserva de un cuarto.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: floresta
+    destination: carolina
+    soc_pct: 50
+    reserve_pct: 25
+  feasible: true

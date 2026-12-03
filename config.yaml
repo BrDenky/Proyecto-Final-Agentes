@@ -7,8 +7,11 @@ llm:
       reasoning: false
     - name: "qwen3.5:4b"
       reasoning: false
-  base_url: "http://localhost:11434"
+  base_url: "http://127.0.0.1:11434"
   temperature: 0.0
+  sampling:
+    extract: {temperature: 0.0, top_p: 0.9, top_k: 20}
+    explain: {temperature: 0.5, top_p: 0.9, top_k: 40}
   num_ctx: 2048
   keep_alive: "10m"
   timeout_s: 90
@@ -16,7 +19,7 @@ llm:
   auto_fallback_installed: false
 
 planner:
-  k_routes: 12
+  k_routes: 192
   charge_target_pct: 80.0
   default_busy_wait_min: 20.0
 
@@ -24,7 +27,7 @@ paths:
   nodes_csv: "data/nodes.csv"
   segments_csv: "data/segments.csv"
   stations_sql: "data/stations.sql"
-  stations_db: "data/stations.db"
+  stations_db: "data/stations_quito.db"
   vehicle_yaml: "data/vehicle.yaml"
-  checkpoints_db: "data/checkpoints.db"
+  checkpoints_db: "data/checkpoints_quito.db"
   scenarios_dir: "scenarios"

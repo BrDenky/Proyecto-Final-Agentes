@@ -1,0 +1,23 @@
+id: s21_plan_road_congestion
+category: normal_plan
+messages:
+- Quiero viajar de Centro Histórico a Bicentenario con 90% de batería y una reserva del 15%.
+env:
+  traffic:
+  - from: centro
+    to: ejido
+    delay_min: 15
+expected:
+  intents:
+  - plan
+  trip:
+    origin: centro
+    destination: bicentenario
+    soc_pct: 90
+    reserve_pct: 15
+  feasible: true
+  expected_route:
+  - centro
+  - floresta
+  - carolina
+  - bicentenario

@@ -1,0 +1,16 @@
+id: s05_low_battery_from_recreo
+category: low_battery
+messages:
+- Voy de El Recreo a Bicentenario con 16% de batería y reserva del 15%.
+env:
+  stations: {}
+expected:
+  intents:
+  - plan
+  trip:
+    origin: recreo
+    destination: bicentenario
+    soc_pct: 16
+    reserve_pct: 15
+  feasible: true
+  expected_station: REC-01

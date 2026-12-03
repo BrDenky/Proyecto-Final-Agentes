@@ -10,3 +10,6 @@ data/stations.db
 dist/
 build/
 .DS_Store
+
+data/stations_quito.db*
+data/checkpoints_quito.db*

@@ -1,0 +1,18 @@
+id: s08_incompatible_no_alternative
+category: incompatible_connector
+messages:
+- Voy de La Mariscal a Bicentenario con 16% y reserva del 15%.
+env:
+  stations:
+    CAR-01: out_of_service
+    CEN-01: out_of_service
+    REC-01: out_of_service
+expected:
+  intents:
+  - plan
+  trip:
+    origin: mariscal
+    destination: bicentenario
+    soc_pct: 16
+    reserve_pct: 15
+  feasible: false

@@ -16,10 +16,11 @@ from core.stations import find_station
 class SimEvent(BaseModel):
     """Evento programado o manual que altera el entorno o la batería."""
 
-    event_type: Literal["station_outage", "station_busy", "soc_drop"]
+    event_type: Literal["station_outage", "station_busy", "soc_drop", "road_delay"]
     station_id: str | None = None
     wait_min: float = Field(default=30.0, ge=0.0)
     soc_drop_pct: float = Field(default=10.0, ge=0.0)
+    road: tuple[str, str] | None = None
     trigger_min: float | None = None
     trigger_node: str | None = None
     triggered: bool = False
@@ -204,12 +205,21 @@ class RouteSimulator:
         elif event.event_type == "soc_drop":
             self.current_soc_pct = max(0.0, self.current_soc_pct - event.soc_drop_pct)
             desc = f"Caída de batería de {event.soc_drop_pct:.1f}% (SoC actual: {self.current_soc_pct:.1f}%)"
+        elif event.event_type == "road_delay" and event.road:
+            a, b = event.road
+            if self.graph.has_edge(a, b):
+                self.env = self.env.with_traffic_delay(a, b, event.wait_min)
+                desc = f"Tráfico entre {self.nodes[a].name} y {self.nodes[b].name} (+{event.wait_min:g} min)"
 
         if desc:
             self.event_log.append(f"t={self.clock_min:.1f}m: {desc}")
 
         valid, reason = self._remaining_plan_valid()
         invalidated = not valid
+        if not self.finished and event.event_type == "road_delay" and desc:
+            if any({leg.origin, leg.destination} == set(event.road) for leg in self.plan.legs[self.leg_index:]):
+                invalidated = True
+                reason = desc
 
         # Si el evento fue congestión sobre la parada pendiente, también sugiere replanificar
         stop = self.plan.charging_stop

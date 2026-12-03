@@ -12,7 +12,7 @@ from core.models import Station, resolve_path
 
 def init_db(
     sql_path: str | Path = "data/stations.sql",
-    db_path: str | Path = "data/stations.db",
+    db_path: str | Path = "data/stations_quito.db",
     force: bool = False,
 ) -> Path:
     """Inicializa la base SQLite de estaciones a partir del script SQL semilla."""
@@ -34,7 +34,7 @@ def init_db(
 
 def ensure_db(
     sql_path: str | Path = "data/stations.sql",
-    db_path: str | Path = "data/stations.db",
+    db_path: str | Path = "data/stations_quito.db",
 ) -> Path:
     """Garantiza que exista la base SQLite y tenga la tabla stations."""
     dst = resolve_path(db_path)
@@ -53,7 +53,7 @@ def ensure_db(
 
 
 def load_stations(
-    db_path: str | Path = "data/stations.db",
+    db_path: str | Path = "data/stations_quito.db",
     sql_path: str | Path = "data/stations.sql",
 ) -> dict[str, Station]:
     """Carga todas las estaciones de SQLite como diccionario por ID."""

@@ -1,11 +1,11 @@
 id,nombre,lat,lon,altitud_m
-quito,Quito,-0.1807,-78.4678,2850
-machachi,Machachi,-0.5100,-78.5670,2950
-latacunga,Latacunga,-0.9346,-78.6155,2750
-ambato,Ambato,-1.2491,-78.6167,2580
-banos,Baños,-1.3928,-78.4269,1820
-riobamba,Riobamba,-1.6636,-78.6546,2750
-guaranda,Guaranda,-1.5926,-79.0010,2670
-alausi,Alausí,-2.2033,-78.8471,2340
-azogues,Azogues,-2.7397,-78.8486,2520
-cuenca,Cuenca,-2.9001,-79.0059,2560
+quitumbe,Quitumbe,-0.2943,-78.5554,2920
+recreo,El Recreo,-0.2535,-78.5273,2860
+centro,Centro Histórico,-0.2201,-78.5127,2820
+alameda,La Alameda,-0.2132,-78.5022,2815
+ejido,El Ejido,-0.2046,-78.4950,2800
+mariscal,La Mariscal,-0.1994,-78.4905,2790
+floresta,La Floresta,-0.2020,-78.4810,2840
+carolina,La Carolina,-0.1835,-78.4844,2780
+inaquito,Iñaquito,-0.1718,-78.4852,2785
+bicentenario,Bicentenario,-0.1530,-78.4834,2810

@@ -1,16 +1,18 @@
 id: s14_infeasible_chargers_down
 category: infeasible
 messages:
-  - "Quiero ir de Quito a Cuenca con 65% de batería y 15% de reserva."
+- Voy de Quitumbe a Bicentenario con 18% y reserva del 15%.
 env:
   stations:
-    RIO-01: out_of_service
-    ALA-01: out_of_service
+    REC-01: out_of_service
+    CAR-01: out_of_service
+    CEN-01: out_of_service
 expected:
-  intents: [plan]
+  intents:
+  - plan
   trip:
-    origin: quito
-    destination: cuenca
-    soc_pct: 65.0
-    reserve_pct: 15.0
+    origin: quitumbe
+    destination: bicentenario
+    soc_pct: 18
+    reserve_pct: 15
   feasible: false

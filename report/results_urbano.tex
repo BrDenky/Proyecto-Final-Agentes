@@ -1,0 +1,41 @@
+\begin{table}[!t]
+\centering
+\caption{E1: muestreo, tres repeticiones por caso}
+\begin{tabular}{llrrr}
+\toprule
+Perfil & T/p/k & Aciertos & Estables & s/llam. \\
+\midrule
+Det & 0.0/0.9/20 & 9/12 & 4/4 & 14.90 \\
+Bal & 0.5/0.9/40 & 9/12 & 4/4 & 11.90 \\
+Cre & 0.9/0.95/100 & 9/12 & 4/4 & 11.21 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!t]
+\centering
+\caption{E2: estrategia de prompting}
+\begin{tabular}{lrrr}
+\toprule
+Estrategia & Aciertos & s/llam. & Errores \\
+\midrule
+zero-shot & 3/4 & 8.74 & 0 \\
+few-shot & 3/4 & 23.12 & 0 \\
+CoT & 3/4 & 9.89 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[!t]
+\centering
+\caption{E3: memoria en tres conversaciones}
+\begin{tabular}{lrrrr}
+\toprule
+Diseño & Éxito & Llam. & s/conv. & Respaldos \\
+\midrule
+Sin memoria & 0/3 & 6 & 71.63 & 0 \\
+Con memoria & 3/3 & 7 & 128.63 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+En E1, cada perfil clasifica las mismas cuatro solicitudes en tres repeticiones. En E2, la exactitud se mide sobre las mismas solicitudes con los tres estilos de prompt. La muestra permite detectar diferencias observadas, aunque su tamaño limita la generalización.
+
+En E3, la memoria permitió resolver 3/3 conversaciones frente a 0/3 sin conservar el contexto. Las llamadas fueron 7 con memoria y 6 sin ella. Los tiempos medios observados fueron 128.63 s y 71.63 s por conversación, respectivamente.

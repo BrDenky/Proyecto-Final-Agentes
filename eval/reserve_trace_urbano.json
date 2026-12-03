@@ -1,0 +1,97 @@
+{
+  "input": "Voy de Quitumbe a Centro Histórico con 10% de batería y reserva del 20%.",
+  "answer": "No es posible completar el viaje con las condiciones actuales. Ninguna estación compatible disponible permite completar el viaje: estaciones con conector incompatible (el vehículo requiere CCS2): MAR-01 (La Mariscal, conector CHAdeMO); la batería cae por debajo de la reserva (20%) antes de llegar a Centro Histórico.",
+  "trace": [
+    {
+      "node": "extract",
+      "intent": "plan",
+      "missing_fields": [],
+      "trip": {
+        "origin": "quitumbe",
+        "destination": "centro",
+        "soc_pct": 10.0,
+        "reserve_pct": 20.0,
+        "current_node": null
+      },
+      "station_events_applied": [],
+      "llm": {
+        "method": "mock_regex",
+        "method_category": "mock",
+        "model": "deterministic",
+        "requested_model": "deterministic",
+        "used_fallback": false,
+        "model_fallback_warning": null,
+        "prompt_version": "v1.3",
+        "latency_s": 0.0084,
+        "error": null,
+        "retries": 0
+      },
+      "duration_s": 0.0087
+    },
+    {
+      "node": "plan",
+      "options_count": 0,
+      "attempt": 1,
+      "constraint_feedback": null,
+      "duration_s": 0.0164
+    },
+    {
+      "node": "branch_min_time",
+      "feasible": false,
+      "total_time_min": null,
+      "duration_s": 0.006
+    },
+    {
+      "node": "branch_max_soc",
+      "feasible": false,
+      "arrival_soc_pct": null,
+      "duration_s": 0.0065
+    },
+    {
+      "node": "check_reserve",
+      "attempt": 1,
+      "constraint_feedback": "Mantener una reserva de 20% en todos los tramos y al llegar.",
+      "feasible": false
+    },
+    {
+      "node": "plan",
+      "options_count": 0,
+      "attempt": 2,
+      "constraint_feedback": "Mantener una reserva de 20% en todos los tramos y al llegar.",
+      "duration_s": 0.012
+    },
+    {
+      "node": "branch_min_time",
+      "feasible": false,
+      "total_time_min": null,
+      "duration_s": 0.0069
+    },
+    {
+      "node": "branch_max_soc",
+      "feasible": false,
+      "arrival_soc_pct": null,
+      "duration_s": 0.0056
+    },
+    {
+      "node": "check_reserve",
+      "attempt": 2,
+      "constraint_feedback": "Mantener una reserva de 20% en todos los tramos y al llegar.",
+      "feasible": false
+    },
+    {
+      "node": "explain",
+      "llm": {
+        "method": "mock_template",
+        "method_category": "mock",
+        "model": "deterministic",
+        "requested_model": "deterministic",
+        "used_fallback": false,
+        "model_fallback_warning": null,
+        "prompt_version": "v1.3",
+        "latency_s": 0.0,
+        "error": null
+      },
+      "duration_s": 0.0001
+    }
+  ]
+}

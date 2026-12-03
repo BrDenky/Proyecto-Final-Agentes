@@ -37,6 +37,8 @@ class AgentState(TypedDict):
     env_snapshot: dict[str, Any]
     extracted: dict[str, Any] | None
     candidate_options: list[PlanOption]
+    planning_attempt: int
+    reserve_feedback: str | None
     result_time: PlanResult | None
     result_soc: PlanResult | None
     selected: PlanResult | None
