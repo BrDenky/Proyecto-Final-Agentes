@@ -21,6 +21,12 @@ _component = st.components.v2.component(
 )
 
 
-def route_map(payload: dict[str, Any], *, key: str = "route_map", height: int = 460) -> None:
-    """Monta (o actualiza sin recargar) el mapa animado con ``payload`` de ``app.map_payload``."""
-    _component(data={**payload, "height": height}, key=key, height=height)
+def route_map(payload: dict[str, Any], *, key: str = "route_map", height: int | str = 460) -> None:
+    """Monta (o actualiza sin recargar) el mapa animado con ``payload`` de ``app.map_payload``.
+
+    ``height`` puede ser un entero (px), una expresión CSS (``"calc(100vh - 260px)"``) o
+    ``"fill"``: el mapa crece hasta que su columna termina en el borde inferior de la ventana.
+    """
+    css_height = height if isinstance(height, str) else int(height)
+    _component(data={**payload, "height": css_height}, key=key,
+               height=int(height) if isinstance(height, int) else "content")

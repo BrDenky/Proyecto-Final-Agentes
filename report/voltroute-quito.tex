@@ -47,12 +47,12 @@ La extracción es una cadena LCEL secuencial \texttt{prompt | ChatOllama | Pydan
 \begin{tikzpicture}[>=Stealth, font=\scriptsize,
   box/.style={draw, rounded corners, inner sep=2.5pt, align=center, font=\scriptsize\ttfamily},
   lab/.style={font=\tiny, inner sep=1pt}]
-\node[box] (ext) at (0,0) {extract\(LLM + Pydantic)};
+\node[box] (ext) at (0,0) {extract\\(LLM + Pydantic)};
 \node[box] (cla) at (-2.7,-1.2) {clarify};
 \node[box] (rep) at (0,-1.2) {replan};
-\node[box] (cmp) at (2.6,-2.2) {compare\(herramienta)};
-\node[box] (pln) at (0,-2.2) {plan\(herramienta)};
-\node[box] (eva) at (0.6,-3.3) {evaluate\_options\min\_time $\parallel$ max\_soc};
+\node[box] (cmp) at (2.6,-2.2) {compare\\(herramienta)};
+\node[box] (pln) at (0,-2.2) {plan\\(herramienta)};
+\node[box] (eva) at (0.6,-3.3) {evaluate\_options\\min\_time $\parallel$ max\_soc};
 \node[box] (chk) at (0.6,-4.4) {check\_reserve};
 \node[box] (exp) at (0.6,-5.4) {explain (LLM)};
 \node (end1) at (-2.7,-5.4) {END};
@@ -66,7 +66,7 @@ La extracción es una cadena LCEL secuencial \texttt{prompt | ChatOllama | Pydan
 \draw[->] (cmp.south) |- (eva.east);
 \draw[->] (eva) -- (chk);
 \draw[->, dashed] (chk) -- node[lab, right] {cumple o 2.\textsuperscript{o} intento} (exp);
-\draw[->, dashed] (chk.west) -- ++(-1.9,0) |- node[lab, left, pos=0.25, align=center] {viola\reserva} (pln.west);
+\draw[->, dashed] (chk.west) -- ++(-1.9,0) |- node[lab, left, pos=0.25, align=center] {viola\\reserva} (pln.west);
 \draw[->] (cla) -- (end1);
 \draw[->] (exp) -- (end2);
 \end{tikzpicture}
@@ -75,12 +75,12 @@ La extracción es una cadena LCEL secuencial \texttt{prompt | ChatOllama | Pydan
 \end{figure}
 
 \subsection{Herramientas de planificación y verificación}
-El planificador se expone como dos herramientas LangChain (\texttt{StructuredTool}) con argumentos validados por Pydantic: \texttt{search\_ev\_routes} enumera caminos y estaciones del catálogo SQLite, y \texttt{diagnose\_route} explica una inviabilidad. Los nodos las invocan con el viaje y el estado del entorno; el LLM no decide qué herramienta usar, lo que hace que la ruta calculada sea reproducible. La herramienta simula la energía por tramo con consumo proporcional a la distancia y una contribución de energía potencial. En un ascenso ajusta la demanda con la eficiencia del motor; en un descenso descuenta la fracción recuperable. La conversión por capacidad nominal de 60 kWh produce un cambio en el estado de carga. El vehículo dispone de conector CCS2 y la carga de una parada apunta al 80\%. Las eficiencias, la masa y el consumo base pertenecen al archivo de configuración del escenario.
+El planificador se expone como dos herramientas LangChain (\texttt{StructuredTool}) con argumentos validados por Pydantic: \texttt{search\_ev\_routes} enumera caminos y estaciones del catálogo SQLite, y \texttt{diagnose\_route} explica una inviabilidad. Los nodos las invocan con el viaje y el estado del entorno; el LLM no decide qué herramienta usar, lo que hace que la ruta calculada sea reproducible. La herramienta simula la energía por tramo con consumo proporcional a la distancia y una contribución de energía potencial. En un ascenso ajusta la demanda con la eficiencia del motor; en un descenso descuenta la fracción recuperable. La conversión por capacidad nominal de 60 kWh produce un cambio en el estado de carga. El vehículo dispone de conector CCS2 y la carga de una parada apunta al 80\%. Las eficiencias, la masa y el consumo base pertenecen al perfil del vehículo (\texttt{data/vehicle.yaml}).
 
 Cada opción suma tiempo de conducción, espera y carga. El entorno también puede sumar minutos a un tramo en ambos sentidos. El planificador aplica ese retraso a una copia del grafo y conserva las distancias y la energía por tramo. Un \texttt{RunnableParallel} evalúa el mínimo de tiempo total y el máximo de batería de llegada sobre los mismos candidatos. Se aplica la reserva al inicio, en los extremos de los tramos, en la estación y en el destino. El nodo \texttt{check\_reserve} vuelve a comprobar los resultados entregados a la interfaz. Si la restricción falla, anota la reserva exigida y devuelve el control al planificador. La segunda búsqueda duplica el límite normal de caminos, descarta candidatos que infringen la restricción y mantiene el umbral solicitado. Si ambos intentos fallan, el turno termina como inviable.
 
 \subsection{Explicación y control humano}
-Las plantillas de extracción, explicación general y comparación definen roles de sistema, variables y formato de respuesta. Para una comparación, el código calcula de forma explícita las diferencias de minutos y de puntos porcentuales de llegada. El modelo las usa para redactar el compromiso en español, contempla opciones equivalentes y puede explicar por qué no hay una alternativa. La explicación puede verse junto a los valores calculados del simulador.
+Las tres plantillas \texttt{ChatPromptTemplate}, de extracción, explicación general y comparación, definen roles de sistema, variables y formato de respuesta. Para una comparación, el código calcula de forma explícita las diferencias de minutos y de puntos porcentuales de llegada. El modelo las usa para redactar el compromiso en español, contempla opciones equivalentes y puede explicar por qué no hay una alternativa. La explicación puede verse junto a los valores calculados del simulador.
 
 La técnica avanzada elegida es \emph{human-in-the-loop}. La interfaz puede mostrar una recomendación con una estación antes de permitir pasar a la simulación. Una confirmación habilita la carga propuesta; un rechazo conserva el control del conductor y detiene esa ejecución. Cuando una incidencia genera otra parada, se aplica de nuevo el control. Esta decisión humana es una acción sobre una propuesta calculada, distinta de reportar los datos mínimos de la solicitud. El mapa de la interfaz dibuja los tramos sobre la geometría vial de OpenStreetMap y anima el vehículo entre las posiciones que reporta el simulador; la animación no toma decisiones ni modifica el estado del agente.
 
@@ -92,16 +92,16 @@ La técnica avanzada elegida es \emph{human-in-the-loop}. La interfaz puede most
 
 \section{Configuración experimental}
 \subsection{Casos y criterios}
-La batería fija está versionada en archivos YAML. Contiene 22 escenarios, de los cuales varios tienen más de un turno. Cada uno declara sus mensajes, las intenciones esperadas y, cuando corresponde, los campos recuperados, factibilidad, estación esperada o prohibida, ramas distintas, campos ambiguos o número de intentos. Los turnos cubren \texttt{plan}, \texttt{compare}, \texttt{replan} y \texttt{clarify}. Dos consultas nuevas dejan abierta la ciudad de origen o la de destino.
+La batería fija está versionada en archivos YAML. Contiene 22 escenarios, de los cuales varios tienen más de un turno. Cada uno declara sus mensajes, las intenciones esperadas y, cuando corresponde, los campos recuperados, factibilidad, estación esperada o prohibida, ramas distintas, campos ambiguos o número de intentos. Los turnos cubren \texttt{plan}, \texttt{compare}, \texttt{replan} y \texttt{clarify}. Dos consultas nuevas dejan ambiguo el sector de origen o el de destino.
 
-En los 27 turnos, se identificaron 16 escenarios que pasan por \texttt{plan}, tres por \texttt{compare}, cuatro por \texttt{replan} y cuatro por \texttt{clarify}. Un escenario cuenta una vez por cada ruta visitada. Entre los casos se incluyen dos viajes con un conector incompatible, estaciones congestionadas, estaciones fuera de servicio y un desvío por tráfico. La validación también comprueba que una alternativa de mayor batería sea distinta de la opción más rápida cuando el caso lo exige.
+De los 27 turnos, 16 se dirigen a \texttt{plan}, tres a \texttt{compare}, cuatro a \texttt{replan} y cuatro a \texttt{clarify}, de modo que el conjunto cubre todas las rutas del router. Un escenario de varios turnos aporta una entrada por cada turno. Entre los casos se incluyen dos viajes con un conector incompatible, estaciones congestionadas, estaciones fuera de servicio y un desvío por tráfico. La validación también comprueba que una alternativa de mayor batería sea distinta de la opción más rápida cuando el caso lo exige.
 
 El modo determinista ejecuta todo el conjunto con extracción por reglas y redacción de plantillas. Se contrasta la factibilidad y los objetivos definidos por caso con un oráculo que enumera todos los caminos simples. Como comparte el cálculo de energía de cada camino con el planificador, el oráculo permite verificar la búsqueda pero no valida el consumo frente a un vehículo real. La fidelidad numérica cuenta coincidencias con las cifras de referencia y no sustituye una revisión del significado de la explicación.
 
-Los experimentos de inferencia utilizan \texttt{gemma4:e4b} en Ollama, contexto de 2048 tokens y procesamiento local. E1 y E2 usan la primera solicitud de los 22 escenarios, que cubre las cuatro intenciones, y ejecutan exactamente la cadena del nodo \texttt{extract} del agente. E3 usa las cinco conversaciones de varios turnos del mismo catálogo. Antes de cada grupo se descarta una llamada de calentamiento para que la carga del modelo no distorsione la latencia. Un piloto previo con cuatro casos y un prompt de clasificación separado se conserva en \texttt{eval/} como antecedente. Se publican datos individuales de acierto, tiempo y error para que las tablas puedan recalcularse.
+Los experimentos de inferencia utilizan \texttt{gemma4:e4b} en Ollama, contexto de 2048 tokens y procesamiento local. E1 y E2 usan los mismos cuatro casos iniciales, uno por intención: \texttt{s01} (\texttt{plan}), \texttt{s12} (\texttt{clarify}), \texttt{s16} (\texttt{compare}) y \texttt{s20} (\texttt{replan}). E3 usa tres conversaciones de varios turnos del mismo catálogo: \texttt{s09}, \texttt{s12} y \texttt{s15}. Los subconjuntos permiten repetir pruebas en CPU en un plazo razonable. Las mediciones no descartan una llamada de calentamiento, de modo que la primera llamada de una serie incluye la carga del modelo. Los datos individuales de acierto, tiempo y error se conservan en \texttt{eval/experiments\_urbano\_piloto.json} para que las tablas puedan recalcularse.
 
 \subsection{E1 y E2: muestreo y prompting}
-E1 mantiene el prompt few-shot y ejecuta tres repeticiones por cada configuración de temperatura, top-p y top-k. Mide exactitud de intenciones, exactitud de los cuatro campos en los casos de un turno, coincidencia entre las tres predicciones de cada caso y tiempo medio por llamada. Se varían los tres parámetros como perfiles completos; el diseño no permite atribuir diferencias a uno de ellos por separado. E2 fija el perfil determinista y compara tres variantes del prompt de extracción: zero-shot (sólo reglas), few-shot (reglas y 11 ejemplos, el prompt operativo) y CoT (reglas y cuatro pasos explícitos, con un campo \texttt{reasoning} que el esquema obliga a generar antes de la intención). Las tres comparten parser y regla de puntuación. E2 reutiliza la primera repetición del perfil determinista para few-shot.
+E1 mantiene el prompt few-shot y ejecuta tres repeticiones por cada configuración de temperatura, top-p y top-k. Mide exactitud de intenciones, coincidencia entre las tres predicciones de cada caso y tiempo medio por llamada. Se varían los tres parámetros como perfiles completos; el diseño no permite atribuir diferencias a uno de ellos por separado. E2 fija el perfil determinista y compara zero-shot (instrucción directa), few-shot (ejemplos de clasificación) y CoT guiado (análisis de los criterios por pasos antes de devolver la etiqueta). Para que la extracción de la etiqueta sea idéntica, los tres usan el mismo esquema JSON y la misma regla de puntuación. E2 reutiliza la primera repetición del perfil determinista para few-shot.
 
 La configuración operativa usa temperatura 0.0, top-p 0.9 y top-k 20 en la extracción: es una tarea de clasificación y copia de valores, donde una respuesta distinta para el mismo mensaje sería un error y no una alternativa válida, y la memoria reutiliza esos campos en turnos posteriores. La explicación y la comparación usan 0.5, 0.9 y 40, el perfil equilibrado: las cifras llegan ya calculadas en el JSON y el prompt prohíbe modificarlas, de modo que la variación sólo afecta a la redacción; una temperatura más alta aumentaría el riesgo de conversiones o cifras no presentes. Los nodos de cálculo y comprobación son código determinista y no tienen parámetros de inferencia. E1 contrasta empíricamente estos perfiles en el nodo de extracción.
 
@@ -129,6 +129,13 @@ Determinista & 27/27 & 19/19 & -- & 0.22\\
 \end{table}
 
 
+\subsection{Análisis de E1--E3}
+En E1 los tres perfiles obtuvieron 9/12 aciertos y las cuatro predicciones fueron estables en las tres repeticiones. El único error es sistemático: \texttt{s01}, una solicitud de plan completa, se clasificó como \texttt{compare} en las nueve llamadas. Como el muestreo no cambió la exactitud ni la consistencia, la muestra no favorece a ningún perfil por calidad. Se mantiene 0.0/0.9/20 en la extracción porque elimina la variación en una tarea de clasificación y copia de valores, y el perfil equilibrado queda para la redacción. Los tiempos no son comparables directamente: la primera llamada del perfil determinista tardó 58.6~s por la carga del modelo y, sin ella, su media sería de 10.9~s.
+
+En E2 las tres estrategias acertaron 3/4 y fallaron el mismo caso, \texttt{s01}, con errores distintos: zero-shot y CoT lo etiquetaron como \texttt{clarify}, y few-shot como \texttt{compare}. La latencia de few-shot (23.12~s) hereda la llamada inicial de 58.6~s; sin ella, la media es de 11.3~s, cercana a zero-shot (8.74~s) y CoT (9.89~s). Con cuatro casos, ninguna estrategia supera a las otras en exactitud. En la evaluación completa del agente, posterior al piloto, \texttt{s01} sí se clasificó como \texttt{plan}; el error no es una limitación permanente del modelo, pero el diseño no permite aislar si depende del contexto de la llamada o de la versión del prompt.
+
+En E3, sin memoria, el segundo turno de las tres conversaciones terminó en \texttt{clarify}, porque los mensajes de seguimiento no repiten origen, destino ni reserva. Con memoria, el checkpointer recuperó esos campos y las tres conversaciones alcanzaron la intención esperada. El costo observado fue una llamada adicional, en \texttt{s09}, y un tiempo medio mayor por conversación.
+
 \subsection{Ejemplos de variabilidad urbana}
 En el trayecto de Quitumbe a Centro Histórico, con 90\% de batería, la ruta de menor tiempo emplea 21 minutos y llega con 86.6\% de carga. Pasar por El Recreo emplea 27 minutos y llega con 87.4\%. El conductor gana cerca de 0.8 puntos porcentuales si acepta seis minutos más.
 
@@ -155,12 +162,12 @@ En el caso de carga, la recomendación Quitumbe--Bicentenario con 18\% elige una
 \subsection{Fallo reproducible}
 En \texttt{s22} el conductor pide salir de Quitumbe hacia Centro Histórico con 10\% de batería y una reserva del 20\%. La implementación anterior descartaba los caminos inviables durante la búsqueda y seguía directamente a la explicación. Esa salida era físicamente razonable, pero el grafo no exhibía la devolución de la restricción al planificador pedida por el requisito R7.
 
-Después del ajuste, la traza es \texttt{extract}, \texttt{plan}, ramas de tiempo y batería, \texttt{check\_reserve}, \texttt{plan}, las mismas ramas, \texttt{check\_reserve} y \texttt{explain}. En el segundo paso por \texttt{plan}, la traza retiene explícitamente el umbral del 20\%. Se amplían candidatos sin reducir la reserva ni añadir una parada arbitraria. Como el umbral ya se incumple al salir, el resultado final es inviable. Una prueba verifica tanto la presencia de la restricción como el límite de dos intentos.
+Después del ajuste, la traza registrada en \texttt{eval/reserve\_trace\_urbano.json} es \texttt{extract}, \texttt{plan}, ramas de tiempo y batería, \texttt{check\_reserve}, \texttt{plan}, las mismas ramas, \texttt{check\_reserve} y \texttt{explain}. En el segundo paso por \texttt{plan}, la traza retiene explícitamente el umbral del 20\%. Se amplían candidatos sin reducir la reserva ni añadir una parada arbitraria. Como el umbral ya se incumple al salir, el resultado final es inviable. Una prueba verifica tanto la presencia de la restricción como el límite de dos intentos.
 
 \subsection{Limitaciones}
 La red aproxima conexiones urbanas y opera con datos sintéticos. El retraso se mantiene mientras el escenario está activo, sin modelar el tráfico por carril, consumo auxiliar durante la espera, ni cambios de velocidad en tiempo real. El cálculo aproxima regeneración y consumo mediante coeficientes constantes y no incluye viento, temperatura, velocidad variable ni capacidad degradada. El tiempo de recarga se estima sin una curva dependiente del estado de carga. La búsqueda usa un número limitado de rutas y un único perfil de vehículo. Una explicación puede requerir revisión humana aunque cite números presentes en la salida de las herramientas.
 
-Los 22 casos de E1 y E2 y las cinco conversaciones de E3 siguen siendo muestras pequeñas y diseñadas por el equipo. Los tiempos dependen de calentamiento, carga de CPU y tamaño del contexto. El contraste de estrategias registra diferencias observadas, pero no permite estimar en general la fiabilidad del sistema para cualquier forma de pregunta. La interfaz hace visible el modelo utilizado, su latencia y los casos que necesitaron reglas o plantillas de respaldo.
+Los cuatro casos de E1 y E2 y las tres conversaciones de E3 son muestras pequeñas y diseñadas por el equipo. Los tiempos dependen de calentamiento, carga de CPU y tamaño del contexto. El contraste de estrategias registra diferencias observadas, pero no permite estimar en general la fiabilidad del sistema para cualquier forma de pregunta. La interfaz hace visible el modelo utilizado, su latencia y los casos que necesitaron reglas o plantillas de respaldo.
 
 \section{Conclusiones y trabajo futuro}
 VoltRoute convierte una solicitud en español en una decisión simulada de movilidad y permite auditar qué parte de la respuesta proviene del modelo y qué parte del cálculo. El usuario puede decidir si el aumento de batería de llegada compensa el tiempo adicional y confirmar personalmente la parada. El reintento explícito muestra por qué una condición puede ser inviable y permite conservar la reserva como restricción.
@@ -182,13 +189,15 @@ Un siguiente estudio podría ampliar el corredor, calibrar los parámetros con r
 \footnotesize
 \begin{tabular}{p{0.16\columnwidth}p{0.36\columnwidth}p{0.36\columnwidth}}
 \toprule
-Herramienta & Qué produjo & Qué cambió el equipo\
+Herramienta & Qué produjo & Qué cambió el equipo\\
 \midrule
-Codex & Revisión de requisitos y primera adaptación de la red interprovincial a Quito. & Se eligieron los diez sectores, los tramos y las estaciones, y se ajustaron tiempos y desniveles. \
-Codex & Simulador de tráfico, bucle \texttt{check\_reserve} y confirmación de la parada en Streamlit. & Se fijó el límite de dos intentos y se exigió que la segunda búsqueda conserve la reserva solicitada. \
-Codex & Borradores de prompts few-shot y escenarios YAML. & Se reescribieron ejemplos tras los errores observados (p. ej. la regla de reserva mínima frente a \texttt{compare}) y se añadieron casos ambiguos. \
-Codex & Scripts de evaluación y borrador del informe. & Las métricas provienen de ejecuciones registradas en \texttt{eval/}; las cifras del texto se contrastaron con esos archivos. \
-Claude Code & Auditoría frente a la especificación, cadenas LCEL explícitas, herramientas \texttt{StructuredTool}, E1--E2 sobre el nodo real y los 22 casos, y evaluación con LLM. & Se revisaron los cambios, las pruebas y la interpretación de los resultados. \
+Codex & Revisión de requisitos y primera adaptación de la red interprovincial a Quito. & Se eligieron los diez sectores, los tramos y las estaciones, y se ajustaron tiempos y desniveles.\\
+Codex & Simulador de tráfico, bucle \texttt{check\_reserve} y confirmación de la parada en Streamlit. & Se fijó el límite de dos intentos y se exigió que la segunda búsqueda conserve la reserva solicitada.\\
+Codex & Borradores de prompts few-shot y escenarios YAML. & Se reescribieron ejemplos tras los errores observados (p.~ej. la regla de reserva mínima frente a \texttt{compare}) y se añadieron casos ambiguos.\\
+Codex & Scripts de evaluación y borrador del informe. & Las métricas provienen de ejecuciones registradas en \texttt{eval/}; las cifras del texto se contrastaron con esos archivos.\\
+Claude Code & Auditoría frente a la especificación, cadenas LCEL explícitas, herramientas \texttt{StructuredTool}, scripts de E1--E3 sobre el nodo real, y evaluación con LLM. & Se revisaron los cambios, las pruebas y la interpretación de los resultados.\\
+Codex y Claude Code & Diseño visual de la interfaz Streamlit y mapa animado sobre la geometría vial. & Se decidió qué información mostrar en cada paso de la simulación y se comprobó que la animación no altera el estado del agente.\\
+Claude Code & Revisión del informe frente a la rúbrica, recálculo de los ejemplos de ruta con el oráculo y corrección de la redacción. & Se aceptaron o descartaron las correcciones propuestas tras compararlas con los archivos de \texttt{eval/}.\\
 \bottomrule
 \end{tabular}
 \end{center}

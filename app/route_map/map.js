@@ -293,11 +293,64 @@ function initMap(st) {
   })();
 }
 
+// ---------------------------------------------------------------- alto "fill"
+
+const FILL_MIN = 320;   // alto mínimo del mapa (px)
+const FILL_BOTTOM = 10; // margen libre bajo el último elemento de la columna (px)
+
+// Ajusta el alto del mapa para que la columna que lo contiene (mapa + controles de abajo)
+// termine justo en el borde inferior de la ventana, sin importar qué haya debajo
+// (barra de simulación o aviso de confirmar parada) ni el zoom del navegador.
+function fitHeight(st) {
+  if (!st.fill || !st.host.isConnected) return;
+  const column = st.host.closest('[data-testid="stColumn"]');
+  const block = column && column.querySelector(':scope > [data-testid="stVerticalBlock"]');
+  const last = block && block.lastElementChild;
+  if (!last) return;
+  const current = st.host.getBoundingClientRect().height;
+  const bottom = last.getBoundingClientRect().bottom;
+  const target = Math.max(FILL_MIN, Math.floor(current + (window.innerHeight - FILL_BOTTOM - bottom)));
+  if (Math.abs(target - current) > 1) {
+    st.host.style.height = `${target}px`;
+    if (st.map) st.map.resize();
+  }
+}
+
+function watchFill(st) {
+  if (st.fillWatched) return;
+  st.fillWatched = true;
+  const refit = () => requestAnimationFrame(() => fitHeight(st));
+  window.addEventListener("resize", refit);
+  // Cambios de contenido en la columna (p. ej. el aviso de parada reemplaza a la barra de
+  // simulación) o en el resto de la página también recalculan el alto.
+  if (typeof ResizeObserver !== "undefined") {
+    const ro = new ResizeObserver(refit);
+    const column = st.host.closest('[data-testid="stColumn"]');
+    const block = column && column.querySelector(':scope > [data-testid="stVerticalBlock"]');
+    if (block) ro.observe(block);
+    ro.observe(document.body);
+    st.fillObserver = ro;
+  }
+  st.fillCleanup = () => {
+    window.removeEventListener("resize", refit);
+    if (st.fillObserver) st.fillObserver.disconnect();
+  };
+}
+
 // ---------------------------------------------------------------- datos nuevos desde Python
 
 function applyData(st, data, prev) {
   const now = performance.now();
-  st.host.style.height = `${data.height || 460}px`;
+  // Altura: número (px), expresión CSS o "fill" (llenar el alto libre de la ventana).
+  if (data.height === "fill") {
+    st.fill = true;
+    watchFill(st);
+    fitHeight(st);
+  } else {
+    st.fill = false;
+    const h = typeof data.height === "number" ? `${data.height}px` : (data.height || "460px");
+    if (st.host.style.height !== h) st.host.style.height = h;
+  }
   if (st.map) st.map.resize();
 
   // Estaciones que cambian de estado: parpadeo breve.
@@ -761,6 +814,7 @@ export default function (component) {
     setTimeout(() => {
       if (!parentElement.isConnected && st.map) {
         if (st.raf) cancelAnimationFrame(st.raf);
+        if (st.fillCleanup) st.fillCleanup();
         st.map.remove();
         parentElement.__vr = null;
       }
