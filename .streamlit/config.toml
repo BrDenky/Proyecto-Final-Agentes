@@ -1,0 +1,11 @@
+[theme]
+# Siempre en modo claro, sin importar el tema del sistema operativo.
+base = "light"
+primaryColor = "#1d4ed8"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f5f7fa"
+textColor = "#0f172a"
+
+[server]
+# Sirve app/static/ en /app/static/ (librerías del mapa animado sin depender de un CDN).
+enableStaticServing = true

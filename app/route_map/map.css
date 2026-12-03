@@ -1,0 +1,76 @@
+.vr-map-host {
+  position: relative;
+  width: 100%;
+  height: 460px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  background: #eef1f5;
+}
+.vr-map-host .vr-map {
+  position: absolute;
+  inset: 0;
+}
+.vr-map-host .vr-chip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 2;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  font: 600 12px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #0f172a;
+  font-variant-numeric: tabular-nums;
+}
+.vr-map-host .vr-chip::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #1d4ed8;
+  vertical-align: 0;
+}
+.vr-map-host .vr-chip[data-state="charging"]::before { background: #22c55e; }
+.vr-map-host .vr-chip[data-state="done"]::before { background: #0f172a; }
+.vr-map-host .vr-legend {
+  position: absolute;
+  right: 10px;
+  bottom: 28px;
+  z-index: 2;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #e2e8f0;
+  font: 11px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #334155;
+  pointer-events: none;
+}
+.vr-map-host .vr-legend-title {
+  font-weight: 700;
+  color: #0f172a;
+  margin-top: 4px;
+}
+.vr-map-host .vr-legend-title:first-child { margin-top: 0; }
+.vr-map-host .vr-legend i {
+  display: inline-block;
+  width: 14px;
+  height: 4px;
+  margin-right: 6px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+.vr-map-host .vr-legend i.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 0 9px 0 3px;
+}
+.vr-map-host.vr-error .vr-chip { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+@media (prefers-reduced-motion: reduce) {
+  .vr-map-host * { transition: none !important; animation: none !important; }
+}

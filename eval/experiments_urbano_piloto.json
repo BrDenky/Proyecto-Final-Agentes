@@ -1,0 +1,496 @@
+{
+  "model": "gemma4:e4b",
+  "E1": {
+    "deterministic": {
+      "sampling": [
+        0.0,
+        0.9,
+        20
+      ],
+      "runs": [
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 58.565,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 10.653,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 11.209,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 1,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 12.052,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 10.847,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 9.563,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 10.665,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 2,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 11.118,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 10.858,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 10.733,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 10.871,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 3,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 11.627,
+          "error": null
+        }
+      ]
+    },
+    "balanced": {
+      "sampling": [
+        0.5,
+        0.9,
+        40
+      ],
+      "runs": [
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 10.645,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 10.801,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 12.291,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 1,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 11.516,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 10.695,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 31.625,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 10.395,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 2,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 9.89,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 8.869,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 8.233,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 8.686,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 3,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 9.139,
+          "error": null
+        }
+      ]
+    },
+    "creative": {
+      "sampling": [
+        0.9,
+        0.95,
+        100
+      ],
+      "runs": [
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 9.152,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 8.453,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 9.482,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 1,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 11.79,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 10.842,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 10.421,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 12.078,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 2,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 13.4,
+          "error": null
+        },
+        {
+          "id": "s01_plan_quitumbe_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "compare",
+          "seconds": 13.632,
+          "error": null
+        },
+        {
+          "id": "s12_clarify_missing_charge_reserve",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "seconds": 10.992,
+          "error": null
+        },
+        {
+          "id": "s16_compare_short_urban",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "seconds": 11.208,
+          "error": null
+        },
+        {
+          "id": "s20_replan_location_change",
+          "repeat": 3,
+          "expected": "replan",
+          "actual": "replan",
+          "seconds": 13.016,
+          "error": null
+        }
+      ]
+    }
+  },
+  "E2": {
+    "zero-shot": [
+      {
+        "id": "s01_plan_quitumbe_centro",
+        "repeat": 1,
+        "expected": "plan",
+        "actual": "clarify",
+        "seconds": 9.92,
+        "error": null
+      },
+      {
+        "id": "s12_clarify_missing_charge_reserve",
+        "repeat": 1,
+        "expected": "clarify",
+        "actual": "clarify",
+        "seconds": 8.258,
+        "error": null
+      },
+      {
+        "id": "s16_compare_short_urban",
+        "repeat": 1,
+        "expected": "compare",
+        "actual": "compare",
+        "seconds": 7.543,
+        "error": null
+      },
+      {
+        "id": "s20_replan_location_change",
+        "repeat": 1,
+        "expected": "replan",
+        "actual": "replan",
+        "seconds": 9.221,
+        "error": null
+      }
+    ],
+    "few-shot": [
+      {
+        "id": "s01_plan_quitumbe_centro",
+        "repeat": 1,
+        "expected": "plan",
+        "actual": "compare",
+        "seconds": 58.565,
+        "error": null
+      },
+      {
+        "id": "s12_clarify_missing_charge_reserve",
+        "repeat": 1,
+        "expected": "clarify",
+        "actual": "clarify",
+        "seconds": 10.653,
+        "error": null
+      },
+      {
+        "id": "s16_compare_short_urban",
+        "repeat": 1,
+        "expected": "compare",
+        "actual": "compare",
+        "seconds": 11.209,
+        "error": null
+      },
+      {
+        "id": "s20_replan_location_change",
+        "repeat": 1,
+        "expected": "replan",
+        "actual": "replan",
+        "seconds": 12.052,
+        "error": null
+      }
+    ],
+    "CoT": [
+      {
+        "id": "s01_plan_quitumbe_centro",
+        "repeat": 1,
+        "expected": "plan",
+        "actual": "clarify",
+        "seconds": 11.102,
+        "error": null
+      },
+      {
+        "id": "s12_clarify_missing_charge_reserve",
+        "repeat": 1,
+        "expected": "clarify",
+        "actual": "clarify",
+        "seconds": 9.2,
+        "error": null
+      },
+      {
+        "id": "s16_compare_short_urban",
+        "repeat": 1,
+        "expected": "compare",
+        "actual": "compare",
+        "seconds": 9.835,
+        "error": null
+      },
+      {
+        "id": "s20_replan_location_change",
+        "repeat": 1,
+        "expected": "replan",
+        "actual": "replan",
+        "seconds": 9.44,
+        "error": null
+      }
+    ]
+  },
+  "E3": {
+    "stateless": [
+      {
+        "id": "s09_replan_centro_outage",
+        "success": false,
+        "llm_calls": 2,
+        "fallbacks": 0,
+        "seconds": 138.062,
+        "intents": [
+          "plan",
+          "clarify"
+        ]
+      },
+      {
+        "id": "s12_clarify_missing_charge_reserve",
+        "success": false,
+        "llm_calls": 2,
+        "fallbacks": 0,
+        "seconds": 47.759,
+        "intents": [
+          "clarify",
+          "clarify"
+        ]
+      },
+      {
+        "id": "s15_compare_followup",
+        "success": false,
+        "llm_calls": 2,
+        "fallbacks": 0,
+        "seconds": 29.065,
+        "intents": [
+          "plan",
+          "clarify"
+        ]
+      }
+    ],
+    "memory": [
+      {
+        "id": "s09_replan_centro_outage",
+        "success": true,
+        "llm_calls": 3,
+        "fallbacks": 0,
+        "seconds": 157.356,
+        "intents": [
+          "plan",
+          "replan"
+        ]
+      },
+      {
+        "id": "s12_clarify_missing_charge_reserve",
+        "success": true,
+        "llm_calls": 2,
+        "fallbacks": 0,
+        "seconds": 123.433,
+        "intents": [
+          "clarify",
+          "plan"
+        ]
+      },
+      {
+        "id": "s15_compare_followup",
+        "success": true,
+        "llm_calls": 2,
+        "fallbacks": 0,
+        "seconds": 105.096,
+        "intents": [
+          "plan",
+          "compare"
+        ]
+      }
+    ]
+  }
+}

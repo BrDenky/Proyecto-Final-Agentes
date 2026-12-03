@@ -1,5 +1,6 @@
 {
   "model": "gemma4:e4b",
+  "cases": 22,
   "E1": {
     "deterministic": {
       "sampling": [
@@ -12,8 +13,99 @@
           "id": "s01_plan_quitumbe_centro",
           "repeat": 1,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 58.565,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.268,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.277,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.534,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.737,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.201,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.891,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.845,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.762,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.057,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.399,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.014,
           "error": null
         },
         {
@@ -21,7 +113,35 @@
           "repeat": 1,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 10.653,
+          "fields_ok": null,
+          "seconds": 3.564,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.023,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.993,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.638,
           "error": null
         },
         {
@@ -29,7 +149,35 @@
           "repeat": 1,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 11.209,
+          "fields_ok": true,
+          "seconds": 2.643,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.7,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.233,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.172,
           "error": null
         },
         {
@@ -37,15 +185,125 @@
           "repeat": 1,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 12.052,
+          "fields_ok": true,
+          "seconds": 2.845,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.65,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.627,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 2,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 10.847,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.838,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.748,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.664,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.073,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.807,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.628,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.615,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.482,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.72,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.117,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.681,
           "error": null
         },
         {
@@ -53,7 +311,35 @@
           "repeat": 2,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 9.563,
+          "fields_ok": null,
+          "seconds": 3.294,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.736,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.288,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.07,
           "error": null
         },
         {
@@ -61,7 +347,35 @@
           "repeat": 2,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 10.665,
+          "fields_ok": true,
+          "seconds": 2.836,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.705,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.241,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.832,
           "error": null
         },
         {
@@ -69,15 +383,125 @@
           "repeat": 2,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 11.118,
+          "fields_ok": true,
+          "seconds": 3.253,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 4.2,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.575,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 3,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 10.858,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.258,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.239,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.219,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.617,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.967,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.065,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.758,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.752,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.818,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.008,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.837,
           "error": null
         },
         {
@@ -85,7 +509,35 @@
           "repeat": 3,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 10.733,
+          "fields_ok": null,
+          "seconds": 4.815,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.682,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.672,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.737,
           "error": null
         },
         {
@@ -93,7 +545,35 @@
           "repeat": 3,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 10.871,
+          "fields_ok": true,
+          "seconds": 3.688,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 4.063,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 5.22,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 4.14,
           "error": null
         },
         {
@@ -101,7 +581,26 @@
           "repeat": 3,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 11.627,
+          "fields_ok": true,
+          "seconds": 3.063,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.868,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.784,
           "error": null
         }
       ]
@@ -117,8 +616,99 @@
           "id": "s01_plan_quitumbe_centro",
           "repeat": 1,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 10.645,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.881,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.887,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.974,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.782,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.241,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.869,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.877,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.849,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.964,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.124,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.858,
           "error": null
         },
         {
@@ -126,7 +716,35 @@
           "repeat": 1,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 10.801,
+          "fields_ok": null,
+          "seconds": 3.383,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 2.955,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.097,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.729,
           "error": null
         },
         {
@@ -134,7 +752,35 @@
           "repeat": 1,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 12.291,
+          "fields_ok": true,
+          "seconds": 2.885,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.923,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.287,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.456,
           "error": null
         },
         {
@@ -142,15 +788,125 @@
           "repeat": 1,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 11.516,
+          "fields_ok": true,
+          "seconds": 2.92,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.925,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.961,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 2,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 10.695,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.089,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.119,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.29,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.35,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.243,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.369,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.22,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.679,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.665,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.036,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.868,
           "error": null
         },
         {
@@ -158,7 +914,35 @@
           "repeat": 2,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 31.625,
+          "fields_ok": null,
+          "seconds": 3.111,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.653,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.686,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.583,
           "error": null
         },
         {
@@ -166,7 +950,35 @@
           "repeat": 2,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 10.395,
+          "fields_ok": true,
+          "seconds": 2.752,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 3.171,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.778,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.423,
           "error": null
         },
         {
@@ -174,15 +986,125 @@
           "repeat": 2,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 9.89,
+          "fields_ok": true,
+          "seconds": 2.991,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.907,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.996,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 3,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 8.869,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.235,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.295,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.496,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.259,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.402,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.703,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.587,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.233,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.224,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.408,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.148,
           "error": null
         },
         {
@@ -190,7 +1112,35 @@
           "repeat": 3,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 8.233,
+          "fields_ok": null,
+          "seconds": 3.42,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.078,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.995,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.983,
           "error": null
         },
         {
@@ -198,7 +1148,35 @@
           "repeat": 3,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 8.686,
+          "fields_ok": true,
+          "seconds": 2.988,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 3.379,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.482,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.386,
           "error": null
         },
         {
@@ -206,7 +1184,26 @@
           "repeat": 3,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 9.139,
+          "fields_ok": true,
+          "seconds": 2.876,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.136,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.551,
           "error": null
         }
       ]
@@ -222,8 +1219,99 @@
           "id": "s01_plan_quitumbe_centro",
           "repeat": 1,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 9.152,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.889,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.801,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.948,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.899,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.775,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.635,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.91,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.0,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.132,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.263,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.68,
           "error": null
         },
         {
@@ -231,7 +1319,35 @@
           "repeat": 1,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 8.453,
+          "fields_ok": null,
+          "seconds": 2.478,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.738,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.863,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.688,
           "error": null
         },
         {
@@ -239,7 +1355,35 @@
           "repeat": 1,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 9.482,
+          "fields_ok": true,
+          "seconds": 2.682,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 1,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.625,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.06,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 1,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.171,
           "error": null
         },
         {
@@ -247,15 +1391,125 @@
           "repeat": 1,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 11.79,
+          "fields_ok": true,
+          "seconds": 2.698,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.68,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 1,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.845,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 2,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 10.842,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.679,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.804,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.984,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.009,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.785,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.662,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.636,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.524,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.591,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.766,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.637,
           "error": null
         },
         {
@@ -263,7 +1517,35 @@
           "repeat": 2,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 10.421,
+          "fields_ok": null,
+          "seconds": 3.037,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.854,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.864,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.622,
           "error": null
         },
         {
@@ -271,7 +1553,35 @@
           "repeat": 2,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 12.078,
+          "fields_ok": true,
+          "seconds": 2.653,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 2,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.61,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.034,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 2,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.146,
           "error": null
         },
         {
@@ -279,15 +1589,125 @@
           "repeat": 2,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 13.4,
+          "fields_ok": true,
+          "seconds": 2.714,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.646,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 2,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.648,
           "error": null
         },
         {
           "id": "s01_plan_quitumbe_centro",
           "repeat": 3,
           "expected": "plan",
-          "actual": "compare",
-          "seconds": 13.632,
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.738,
+          "error": null
+        },
+        {
+          "id": "s02_plan_floresta_carolina",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.877,
+          "error": null
+        },
+        {
+          "id": "s03_plan_quitumbe_bicentenario_charge",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.902,
+          "error": null
+        },
+        {
+          "id": "s04_plan_typos",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.925,
+          "error": null
+        },
+        {
+          "id": "s05_low_battery_from_recreo",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.785,
+          "error": null
+        },
+        {
+          "id": "s06_low_battery_from_floresta",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.651,
+          "error": null
+        },
+        {
+          "id": "s07_incompatible_mariscal",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.62,
+          "error": null
+        },
+        {
+          "id": "s08_incompatible_no_alternative",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.487,
+          "error": null
+        },
+        {
+          "id": "s09_replan_centro_outage",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.594,
+          "error": null
+        },
+        {
+          "id": "s10_replan_from_centro",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.847,
+          "error": null
+        },
+        {
+          "id": "s11_replan_charger_queue",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.939,
           "error": null
         },
         {
@@ -295,7 +1715,35 @@
           "repeat": 3,
           "expected": "clarify",
           "actual": "clarify",
-          "seconds": 10.992,
+          "fields_ok": null,
+          "seconds": 3.665,
+          "error": null
+        },
+        {
+          "id": "s13_clarify_missing_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 3.189,
+          "error": null
+        },
+        {
+          "id": "s14_infeasible_chargers_down",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 3.039,
+          "error": null
+        },
+        {
+          "id": "s15_compare_followup",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": null,
+          "seconds": 2.566,
           "error": null
         },
         {
@@ -303,7 +1751,35 @@
           "repeat": 3,
           "expected": "compare",
           "actual": "compare",
-          "seconds": 11.208,
+          "fields_ok": true,
+          "seconds": 2.859,
+          "error": null
+        },
+        {
+          "id": "s17_compare_charging",
+          "repeat": 3,
+          "expected": "compare",
+          "actual": "compare",
+          "fields_ok": true,
+          "seconds": 2.782,
+          "error": null
+        },
+        {
+          "id": "s18_clarify_ambiguous_destination",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.202,
+          "error": null
+        },
+        {
+          "id": "s19_clarify_ambiguous_origin",
+          "repeat": 3,
+          "expected": "clarify",
+          "actual": "clarify",
+          "fields_ok": null,
+          "seconds": 3.174,
           "error": null
         },
         {
@@ -311,186 +1787,31 @@
           "repeat": 3,
           "expected": "replan",
           "actual": "replan",
-          "seconds": 13.016,
+          "fields_ok": true,
+          "seconds": 2.737,
+          "error": null
+        },
+        {
+          "id": "s21_plan_road_congestion",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.862,
+          "error": null
+        },
+        {
+          "id": "s22_plan_reserve_above_initial",
+          "repeat": 3,
+          "expected": "plan",
+          "actual": "plan",
+          "fields_ok": true,
+          "seconds": 2.66,
           "error": null
         }
       ]
     }
   },
-  "E2": {
-    "zero-shot": [
-      {
-        "id": "s01_plan_quitumbe_centro",
-        "repeat": 1,
-        "expected": "plan",
-        "actual": "clarify",
-        "seconds": 9.92,
-        "error": null
-      },
-      {
-        "id": "s12_clarify_missing_charge_reserve",
-        "repeat": 1,
-        "expected": "clarify",
-        "actual": "clarify",
-        "seconds": 8.258,
-        "error": null
-      },
-      {
-        "id": "s16_compare_short_urban",
-        "repeat": 1,
-        "expected": "compare",
-        "actual": "compare",
-        "seconds": 7.543,
-        "error": null
-      },
-      {
-        "id": "s20_replan_location_change",
-        "repeat": 1,
-        "expected": "replan",
-        "actual": "replan",
-        "seconds": 9.221,
-        "error": null
-      }
-    ],
-    "few-shot": [
-      {
-        "id": "s01_plan_quitumbe_centro",
-        "repeat": 1,
-        "expected": "plan",
-        "actual": "compare",
-        "seconds": 58.565,
-        "error": null
-      },
-      {
-        "id": "s12_clarify_missing_charge_reserve",
-        "repeat": 1,
-        "expected": "clarify",
-        "actual": "clarify",
-        "seconds": 10.653,
-        "error": null
-      },
-      {
-        "id": "s16_compare_short_urban",
-        "repeat": 1,
-        "expected": "compare",
-        "actual": "compare",
-        "seconds": 11.209,
-        "error": null
-      },
-      {
-        "id": "s20_replan_location_change",
-        "repeat": 1,
-        "expected": "replan",
-        "actual": "replan",
-        "seconds": 12.052,
-        "error": null
-      }
-    ],
-    "CoT": [
-      {
-        "id": "s01_plan_quitumbe_centro",
-        "repeat": 1,
-        "expected": "plan",
-        "actual": "clarify",
-        "seconds": 11.102,
-        "error": null
-      },
-      {
-        "id": "s12_clarify_missing_charge_reserve",
-        "repeat": 1,
-        "expected": "clarify",
-        "actual": "clarify",
-        "seconds": 9.2,
-        "error": null
-      },
-      {
-        "id": "s16_compare_short_urban",
-        "repeat": 1,
-        "expected": "compare",
-        "actual": "compare",
-        "seconds": 9.835,
-        "error": null
-      },
-      {
-        "id": "s20_replan_location_change",
-        "repeat": 1,
-        "expected": "replan",
-        "actual": "replan",
-        "seconds": 9.44,
-        "error": null
-      }
-    ]
-  },
-  "E3": {
-    "stateless": [
-      {
-        "id": "s09_replan_centro_outage",
-        "success": false,
-        "llm_calls": 2,
-        "fallbacks": 0,
-        "seconds": 138.062,
-        "intents": [
-          "plan",
-          "clarify"
-        ]
-      },
-      {
-        "id": "s12_clarify_missing_charge_reserve",
-        "success": false,
-        "llm_calls": 2,
-        "fallbacks": 0,
-        "seconds": 47.759,
-        "intents": [
-          "clarify",
-          "clarify"
-        ]
-      },
-      {
-        "id": "s15_compare_followup",
-        "success": false,
-        "llm_calls": 2,
-        "fallbacks": 0,
-        "seconds": 29.065,
-        "intents": [
-          "plan",
-          "clarify"
-        ]
-      }
-    ],
-    "memory": [
-      {
-        "id": "s09_replan_centro_outage",
-        "success": true,
-        "llm_calls": 3,
-        "fallbacks": 0,
-        "seconds": 157.356,
-        "intents": [
-          "plan",
-          "replan"
-        ]
-      },
-      {
-        "id": "s12_clarify_missing_charge_reserve",
-        "success": true,
-        "llm_calls": 2,
-        "fallbacks": 0,
-        "seconds": 123.433,
-        "intents": [
-          "clarify",
-          "plan"
-        ]
-      },
-      {
-        "id": "s15_compare_followup",
-        "success": true,
-        "llm_calls": 2,
-        "fallbacks": 0,
-        "seconds": 105.096,
-        "intents": [
-          "plan",
-          "compare"
-        ]
-      }
-    ]
-  }
+  "E2": {},
+  "E3": {}
 }

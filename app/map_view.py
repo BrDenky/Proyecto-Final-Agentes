@@ -9,6 +9,7 @@ import pydeck as pdk
 
 from core.corridor import graph_nodes
 from core.models import EnvState, PlanOption
+from core.road_geometry import segment_path
 
 
 def _soc_to_rgb(soc_pct: float, reserve_pct: float) -> list[int]:
@@ -60,7 +61,7 @@ def build_route_deck(
         delay = env_state.traffic_delay(u, v)
         base_edges.append(
             {
-                "path": [[nu.lon, nu.lat], [nv.lon, nv.lat]],
+                "path": segment_path(u, v, [nu.lon, nu.lat], [nv.lon, nv.lat]),
                 "tooltip": f"{nu.name} ↔ {nv.name} ({seg.distance_km:.1f} km, {seg.time_min + delay:.0f} min)",
                 "color": [225, 116, 24, 230] if delay else [150, 160, 175, 130],
             }
@@ -74,6 +75,8 @@ def build_route_deck(
             get_color="color",
             width_scale=20,
             width_min_pixels=2,
+            joint_rounded=True,
+            cap_rounded=True,
             pickable=True,
         )
     ]
@@ -85,7 +88,9 @@ def build_route_deck(
             nu, nv = nodes[leg.origin], nodes[leg.destination]
             route_legs.append(
                 {
-                    "path": [[nu.lon, nu.lat], [nv.lon, nv.lat]],
+                    "path": segment_path(
+                        leg.origin, leg.destination, [nu.lon, nu.lat], [nv.lon, nv.lat]
+                    ),
                     "color": _soc_to_rgb(leg.soc_end_pct, reserve_pct),
                     "tooltip": (
                         f"{nu.name} → {nv.name} | "
@@ -102,6 +107,8 @@ def build_route_deck(
                 get_color="color",
                 width_scale=30,
                 width_min_pixels=5,
+                joint_rounded=True,
+                cap_rounded=True,
                 pickable=True,
             )
         )

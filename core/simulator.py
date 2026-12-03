@@ -11,6 +11,7 @@ from core.corridor import graph_nodes
 from core.energy import kwh_to_soc_pct
 from core.models import EnvState, PlanOption, Trip
 from core.stations import find_station
+from core.road_geometry import point_along, segment_path
 
 
 class SimEvent(BaseModel):
@@ -91,8 +92,8 @@ class RouteSimulator:
         leg = self.plan.legs[self.leg_index]
         u = self.nodes[leg.origin]
         v = self.nodes[leg.destination]
-        frac = max(0.0, min(1.0, self.leg_progress))
-        return u.lat + frac * (v.lat - u.lat), u.lon + frac * (v.lon - u.lon)
+        path = segment_path(leg.origin, leg.destination, [u.lon, u.lat], [v.lon, v.lat])
+        return point_along(path, self.leg_progress)
 
     def _check_start_charging(self) -> None:
         stop = self.plan.charging_stop

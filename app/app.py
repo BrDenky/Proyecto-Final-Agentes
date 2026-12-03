@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import html
 import sys
 import uuid
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -17,7 +19,9 @@ from agent.graph import build_graph, default_env_state
 from agent.llm import list_installed_ollama_models
 from agent.prompts import PROMPT_VERSION
 from app.charts import build_comparison_dataframe, build_elevation_soc_chart
+from app.map_payload import build_map_payload
 from app.map_view import build_route_deck
+from app.route_map import route_map
 from core.corridor import graph_nodes, load_corridor
 from core.models import EnvState, PlanOption, PlanResult, Trip, load_config
 from core.simulator import RouteSimulator, SimEvent, StepResult
@@ -27,6 +31,111 @@ st.set_page_config(
     page_icon="⚡",
     layout="wide",
 )
+
+# Estilo del chat: burbujas sobrias, entrada suave e indicador de "analizando".
+CHAT_CSS = """
+<style>
+.st-key-chat_box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 6px;
+  scroll-behavior: smooth;
+}
+.st-key-chat_box [data-testid="stChatMessage"] {
+  background: transparent;
+  padding: 4px 6px;
+  gap: 10px;
+  align-items: flex-start;
+  animation: vr-enter .22s ease-out both;
+}
+.st-key-chat_box [data-testid="stChatMessage"]:has(> [aria-label="Chat message from user"]) {
+  flex-direction: row-reverse;
+}
+.st-key-chat_box [data-testid^="stChatMessageAvatar"] {
+  width: 30px; height: 30px; min-width: 30px;
+  border-radius: 50%;
+  background: #e2e8f0;
+  color: #334155;
+  display: flex; align-items: center; justify-content: center;
+}
+.st-key-chat_box [data-testid="stChatMessage"]:has(> [aria-label="Chat message from assistant"]) [data-testid^="stChatMessageAvatar"] {
+  background: #0f172a; color: #ffffff;
+}
+.st-key-chat_box [data-testid="stChatMessageContent"] {
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 80%;
+  margin: 0;
+  padding: 9px 13px 7px;
+  border-radius: 12px;
+  border-top-left-radius: 4px;
+  background: #f5f7fa;
+  border: 1px solid #e5e9f0;
+  color: #0f172a;
+  font-size: .93rem;
+  line-height: 1.5;
+}
+.st-key-chat_box [data-testid="stChatMessageContent"][aria-label="Chat message from user"] {
+  margin-left: auto;
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 4px;
+}
+.st-key-chat_box [data-testid="stChatMessageContent"] [data-testid="stVerticalBlock"] { gap: 4px; }
+.st-key-chat_box [data-testid="stChatMessageContent"] [data-testid="stMarkdownContainer"] { margin-bottom: 0; }
+.st-key-chat_box [data-testid^="stChatMessageAvatar"] span { color: inherit !important; font-size: 18px; }
+.st-key-chat_box [data-testid="stChatMessageContent"] p { margin: 0 0 .3rem; }
+.st-key-chat_box [data-testid="stChatMessageContent"] p:last-child { margin-bottom: 0; }
+.vr-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  font-size: .72rem; line-height: 1.2; color: #64748b;
+}
+.vr-foot .vr-time { margin-left: auto; font-variant-numeric: tabular-nums; }
+[aria-label="Chat message from user"] .vr-foot { color: rgba(255,255,255,.75); }
+.vr-typing {
+  display: flex; align-items: center; gap: 8px;
+  height: 22px; font-size: .82rem; color: #64748b;
+}
+.vr-dots { display: inline-flex; gap: 4px; }
+.vr-dots span {
+  width: 6px; height: 6px; border-radius: 50%; background: #94a3b8;
+  animation: vr-pulse 1.2s infinite ease-in-out;
+}
+.vr-dots span:nth-child(2) { animation-delay: .2s; }
+.vr-dots span:nth-child(3) { animation-delay: .4s; }
+@keyframes vr-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes vr-pulse { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+</style>
+"""
+st.markdown(CHAT_CSS, unsafe_allow_html=True)
+
+
+def _now_hhmm() -> str:
+    return datetime.now().strftime("%H:%M")
+
+
+_AVATARS = {"assistant": ":material/bolt:", "user": ":material/person:"}
+
+
+def _message_footer(msg: dict[str, Any]) -> str:
+    """Pie de la burbuja: modelo y latencia (detalle en el tooltip) a la izquierda, hora a la derecha."""
+    left, title = "", ""
+    meta = msg.get("llm_summary")
+    if meta:
+        left = f"{html.escape(str(meta.get('model') or '-'))} · {meta.get('llm_latency_s', 0):.1f} s"
+        if meta.get("used_fallback"):
+            left += " · fallback"
+        title = html.escape(
+            f"Extracción: {meta.get('extract_category') or '-'} ({meta.get('extract_method') or '-'}) | "
+            f"Explicación: {meta.get('explain_category') or '-'} ({meta.get('explain_method') or '-'})"
+        )
+    return (
+        f'<div class="vr-foot" title="{title}"><span>{left}</span>'
+        f'<span class="vr-time">{msg.get("time", "")}</span></div>'
+    )
 
 
 @st.cache_resource
@@ -68,6 +177,8 @@ def _init_session_state() -> None:
         st.session_state["env_state"] = default_env_state()
     if "chat_history" not in st.session_state:
         st.session_state["chat_history"] = []
+    if "pending_user_text" not in st.session_state:
+        st.session_state["pending_user_text"] = None
     if "last_state" not in st.session_state:
         st.session_state["last_state"] = None
     if "pending_charge_plan" not in st.session_state:
@@ -78,6 +189,8 @@ def _init_session_state() -> None:
         st.session_state["sim_step_result"] = None
     if "sim_animating" not in st.session_state:
         st.session_state["sim_animating"] = False
+    if "map_tick" not in st.session_state:
+        st.session_state["map_tick"] = 0
     if "view_strategy" not in st.session_state:
         st.session_state["view_strategy"] = "min_time"
     if "_sync_stations_from_env" not in st.session_state:
@@ -145,8 +258,20 @@ def _sim_covered_distance(sim: RouteSimulator) -> float:
     return done_km
 
 
-def _run_agent_turn(user_text: str, agent) -> None:
-    st.session_state["chat_history"].append({"role": "user", "content": user_text})
+def _queue_user_message(user_text: str | None) -> None:
+    """Publica el mensaje del usuario al instante; el agente responde en el siguiente render."""
+    text = (user_text or "").strip()
+    if not text or st.session_state.get("pending_user_text"):
+        return
+    st.session_state["chat_history"].append({"role": "user", "content": text, "time": _now_hhmm()})
+    st.session_state["pending_user_text"] = text
+
+
+def _run_agent_turn(user_text: str, agent, *, record_user: bool = True) -> None:
+    if record_user:
+        st.session_state["chat_history"].append(
+            {"role": "user", "content": user_text, "time": _now_hhmm()}
+        )
     res = agent.invoke(
         user_message=user_text,
         thread_id=st.session_state["thread_id"],
@@ -158,7 +283,7 @@ def _run_agent_turn(user_text: str, agent) -> None:
     answer = res.get("answer") or "Sin respuesta."
     llm_summary = _extract_llm_summary(res.get("trace"))
     st.session_state["chat_history"].append(
-        {"role": "assistant", "content": answer, "llm_summary": llm_summary}
+        {"role": "assistant", "content": answer, "llm_summary": llm_summary, "time": _now_hhmm()}
     )
 
     if res.get("intent") == "compare" and st.session_state.get("simulator") is not None:
@@ -181,6 +306,7 @@ def _run_agent_turn(user_text: str, agent) -> None:
 
 def _activate_plan(opt: PlanOption, trip: Trip, intent: str | None) -> None:
     st.session_state["pending_charge_plan"] = None
+    _bump_map_tick()
     sim: RouteSimulator | None = st.session_state.get("simulator")
     if intent == "replan" and sim is not None:
         sim.update_plan(opt, new_trip=trip)
@@ -213,8 +339,13 @@ def _activate_plan(opt: PlanOption, trip: Trip, intent: str | None) -> None:
         )
 
 
+def _bump_map_tick() -> None:
+    st.session_state["map_tick"] = st.session_state.get("map_tick", 0) + 1
+
+
 def _handle_sim_step(step_res: StepResult, agent) -> None:
     st.session_state["sim_step_result"] = step_res
+    _bump_map_tick()
     sim: RouteSimulator = st.session_state["simulator"]
     st.session_state["env_state"] = sim.env.clone()
     st.session_state["_sync_stations_from_env"] = True
@@ -224,6 +355,7 @@ def _handle_sim_step(step_res: StepResult, agent) -> None:
             {
                 "role": "assistant",
                 "content": f"⚠️ Evento en ruta: {step_res.invalidation_reason}\nReplanificando automáticamente...",
+                "time": _now_hhmm(),
             }
         )
         _run_agent_turn(step_res.replan_message, agent)
@@ -268,17 +400,16 @@ with st.sidebar:
         city_name = nodes[station.node_id].name if station.node_id in nodes else station.node_id
         with st.expander(f"{sid} · {city_name} ({station.connector}, {station.power_kw:.0f} kW)"):
             statuses = ["available", "busy", "out_of_service"]
-            new_status = st.selectbox(
-                "Estado",
-                statuses,
-                index=statuses.index(station.status),
-                key=f"st_status_{sid}",
-            )
+            # El valor vive en session_state (se sincroniza con el entorno arriba); pasar además
+            # index/value provocaba la advertencia "created with a default value but also had its
+            # value set via the Session State API".
+            st.session_state.setdefault(f"st_status_{sid}", station.status)
+            st.session_state.setdefault(f"st_wait_{sid}", float(station.est_wait_min))
+            new_status = st.selectbox("Estado", statuses, key=f"st_status_{sid}")
             new_wait = st.number_input(
                 "Espera (min)",
                 min_value=0.0,
                 max_value=180.0,
-                value=float(station.est_wait_min),
                 step=5.0,
                 key=f"st_wait_{sid}",
             )
@@ -328,9 +459,16 @@ with st.sidebar:
             st.rerun()
 
     st.session_state["sim_animating"] = st.toggle(
-        "Modo animado (avanza cada 1 s)",
+        "Modo animado",
         value=st.session_state.get("sim_animating", False),
         disabled=sim is None or sim.finished,
+        help="El simulador avanza solo una vez por segundo; el mapa anima el recorrido entre pasos.",
+    )
+    st.select_slider(
+        "Velocidad (min simulados por segundo)",
+        options=[1, 2, 5],
+        value=st.session_state.get("sim_speed", 2),
+        key="sim_speed",
     )
 
     if st.button("Caída CAR-01 (La Carolina)", width="stretch"):
@@ -386,6 +524,7 @@ with st.sidebar:
         st.session_state["env_state"] = default_env_state()
         st.session_state["_sync_stations_from_env"] = True
         st.session_state["chat_history"] = []
+        st.session_state["pending_user_text"] = None
         st.session_state["pending_charge_plan"] = None
         st.session_state["last_state"] = None
         st.session_state["simulator"] = None
@@ -395,30 +534,97 @@ with st.sidebar:
 
 
 @st.fragment(run_every=1 if st.session_state.get("sim_animating") else None)
-def _render_animation_tick() -> None:
-    sim_local: RouteSimulator | None = st.session_state.get("simulator")
-    if (st.session_state.get("sim_animating") and st.session_state.get("pending_charge_plan") is None
-            and sim_local is not None and not sim_local.finished):
-        res = sim_local.step(2.0)
+def _live_map_panel(active_opt: PlanOption | None, reserve_pct: float) -> None:
+    """Mapa, estado de la simulación y perfil. Con el modo animado, sólo este bloque se
+    vuelve a ejecutar cada segundo (el resto de la app no parpadea)."""
+    sim_now: RouteSimulator | None = st.session_state.get("simulator")
+    pending = st.session_state.get("pending_charge_plan")
+    if (st.session_state.get("sim_animating") and pending is None
+            and sim_now is not None and not sim_now.finished):
+        res = sim_now.step(float(st.session_state.get("sim_speed", 2)))
         _handle_sim_step(res, agent)
-        st.rerun()
+        if res.plan_invalidated or res.finished:
+            st.rerun()  # chat, botones y métricas también cambian: rerun completo
+        sim_now = st.session_state.get("simulator")
 
+    # Una propuesta nueva pendiente de confirmar no muestra el vehículo de un viaje anterior.
+    sim_for_map = sim_now
+    if pending is not None and pending[2] != "replan":
+        sim_for_map = None
 
-_render_animation_tick()
+    sim_dist = sim_soc = None
+    if sim_for_map is not None:
+        sim_dist = _sim_covered_distance(sim_for_map)
+        sim_soc = sim_for_map.current_soc_pct
+        city_curr = nodes.get(sim_for_map.current_node).name if sim_for_map.current_node in nodes else sim_for_map.current_node
+        state_txt = (
+            "Cargando..." if sim_for_map.charging_remaining_min > 0
+            else ("Llegó al destino" if sim_for_map.finished else "En ruta")
+        )
+        st.caption(
+            f"Simulación t={sim_for_map.clock_min:.0f} min · Nodo: {city_curr} · "
+            f"SoC actual: {sim_for_map.current_soc_pct:.1f}% · {state_txt}"
+        )
+    else:
+        st.caption("Simulación: planifica un viaje factible para iniciar la simulación en ruta.")
+
+    t1, t2 = st.columns(2)
+    # Siempre activable: si aún no hay simulación, la cámara empieza a seguir al vehículo cuando aparece.
+    follow = t1.toggle(
+        "Seguir vehículo",
+        key="map_follow",
+        help="Acerca la cámara y la mueve con el vehículo durante la simulación.",
+    )
+    classic = t2.toggle("Mapa clásico (estático)", key="map_classic")
+
+    if classic:
+        sim_pos = None
+        if sim_for_map is not None:
+            lat, lon = sim_for_map.current_position()
+            sim_pos = (lat, lon, sim_for_map.current_soc_pct)
+        deck = build_route_deck(
+            graph=graph,
+            env_state=st.session_state["env_state"],
+            plan_option=active_opt,
+            sim_pos=sim_pos,
+            reserve_pct=reserve_pct,
+        )
+        st.pydeck_chart(deck, width="stretch", height=460, key="route_map_classic")
+    else:
+        payload = build_map_payload(
+            graph,
+            st.session_state["env_state"],
+            active_opt,
+            sim_for_map,
+            reserve_pct=reserve_pct,
+            tick=st.session_state.get("map_tick", 0),
+            follow_vehicle=bool(follow and sim_for_map is not None),
+        )
+        route_map(payload, key="route_map", height=460)
+
+    fig = build_elevation_soc_chart(
+        graph=graph,
+        plan_option=active_opt,
+        reserve_pct=reserve_pct,
+        sim_distance_km=sim_dist,
+        sim_soc_pct=sim_soc,
+    )
+    st.plotly_chart(fig, width="stretch", key="elevation_soc_chart")
+
 
 col_chat, col_viz = st.columns([1.0, 1.35], gap="large")
 
 with col_chat:
     st.subheader("Asistente de ruta")
     ex1, ex2, ex3 = st.columns(3)
-    ex1.button("Quitumbe → Bicentenario", width="stretch", on_click=_run_agent_turn,
-               args=("Quiero ir de Quitumbe a Bicentenario con 18% de batería y una reserva mínima del 15%.", agent))
-    ex2.button("¿Más batería?", width="stretch", on_click=_run_agent_turn,
-               args=("¿Y si quiero llegar con más batería?", agent))
-    ex3.button("Incidencia en ruta", width="stretch", on_click=_run_agent_turn,
-               args=("Estoy en El Recreo con 17% de batería, la estación del Centro Histórico (CEN-01) está fuera de servicio.", agent))
+    ex1.button("Quitumbe → Bicentenario", width="stretch", on_click=_queue_user_message,
+               args=("Quiero ir de Quitumbe a Bicentenario con 18% de batería y una reserva mínima del 15%.",))
+    ex2.button("¿Más batería?", width="stretch", on_click=_queue_user_message,
+               args=("¿Y si quiero llegar con más batería?",))
+    ex3.button("Incidencia en ruta", width="stretch", on_click=_queue_user_message,
+               args=("Estoy en El Recreo con 17% de batería, la estación del Centro Histórico (CEN-01) está fuera de servicio.",))
 
-    chat_box = st.container(height=500)
+    chat_box = st.container(height=500, key="chat_box", autoscroll=True)
     with chat_box:
         if not st.session_state["chat_history"]:
             st.info(
@@ -426,23 +632,33 @@ with col_chat:
                 "Ejemplo: *\"Quiero ir de Quitumbe a Bicentenario con 18% y al menos 15% de reserva\"*."
             )
         for msg in st.session_state["chat_history"]:
-            with st.chat_message(msg["role"]):
+            with st.chat_message(msg["role"], avatar=_AVATARS.get(msg["role"])):
                 st.markdown(msg["content"])
-                meta_sum = msg.get("llm_summary")
-                if meta_sum:
-                    ext_cat = meta_sum.get("extract_category") or "-"
-                    exp_cat = meta_sum.get("explain_category") or "-"
-                    fb_flag = " · ⚠️ Fallback activo" if meta_sum.get("used_fallback") else ""
-                    st.caption(
-                        f"Modelo: `{meta_sum.get('model')}` · "
-                        f"Extracción: `{ext_cat}` ({meta_sum.get('extract_method') or '-'}) · "
-                        f"Explicación: `{exp_cat}` ({meta_sum.get('explain_method') or '-'}) · "
-                        f"Latencia LLM: {meta_sum.get('llm_latency_s', 0):.2f}s{fb_flag}"
-                    )
+                st.markdown(_message_footer(msg), unsafe_allow_html=True)
+
+        # El mensaje del usuario ya se ve; mientras el agente piensa se muestra "escribiendo…".
+        pending_text = st.session_state.get("pending_user_text")
+        if pending_text:
+            with st.chat_message("assistant", avatar=_AVATARS["assistant"]):
+                st.markdown(
+                    '<div class="vr-typing"><span class="vr-dots"><span></span><span></span>'
+                    "<span></span></span>Analizando tu ruta…</div>",
+                    unsafe_allow_html=True,
+                )
+            try:
+                _run_agent_turn(pending_text, agent, record_user=False)
+            except Exception as exc:  # noqa: BLE001 - el error se muestra en el chat
+                st.session_state["chat_history"].append(
+                    {"role": "assistant", "content": f"❌ Error del agente: {exc}", "time": _now_hhmm()}
+                )
+            finally:
+                st.session_state["pending_user_text"] = None
+            st.rerun()
 
     st.chat_input(
         "Describe tu viaje o reporta un cambio en ruta...", key="trip_input",
-        on_submit=lambda: _run_agent_turn(st.session_state["trip_input"], agent),
+        disabled=bool(st.session_state.get("pending_user_text")),
+        on_submit=lambda: _queue_user_message(st.session_state["trip_input"]),
     )
 
 
@@ -469,33 +685,6 @@ with col_viz:
         m3.metric("SoC llegada", "-")
         m4.metric("Parada de carga", "-")
 
-    sim_now: RouteSimulator | None = st.session_state.get("simulator")
-    sim_pos = None
-    sim_dist = None
-    sim_soc = None
-    if sim_now is not None:
-        lat, lon = sim_now.current_position()
-        sim_pos = (lat, lon, sim_now.current_soc_pct)
-        sim_dist = _sim_covered_distance(sim_now)
-        sim_soc = sim_now.current_soc_pct
-        city_curr = nodes[sim_now.current_node].name if sim_now.current_node in nodes else sim_now.current_node
-        st.caption(
-            f"Simulación t={sim_now.clock_min:.0f} min · Nodo: {city_curr} · "
-            f"SoC actual: {sim_now.current_soc_pct:.1f}% · "
-            f"{'Cargando...' if sim_now.charging_remaining_min > 0 else ('Llegó al destino' if sim_now.finished else 'En ruta')}"
-        )
-    else:
-        st.caption("Simulación: planifica un viaje factible para iniciar la simulación en ruta.")
-
-    deck = build_route_deck(
-        graph=graph,
-        env_state=st.session_state["env_state"],
-        plan_option=active_opt,
-        sim_pos=sim_pos,
-        reserve_pct=reserve_pct,
-    )
-    st.pydeck_chart(deck, width="stretch", height=460, key="route_map")
-
     if last_state and last_state.get("result_time") and last_state.get("result_soc"):
         st.radio(
             "Rama visualizada en mapa y perfil",
@@ -514,14 +703,7 @@ with col_viz:
                 f"Motivo: {last_llm_sum.get('error') or last_llm_sum.get('model_fallback_warning')}"
             )
 
-    fig = build_elevation_soc_chart(
-        graph=graph,
-        plan_option=active_opt,
-        reserve_pct=reserve_pct,
-        sim_distance_km=sim_dist,
-        sim_soc_pct=sim_soc,
-    )
-    st.plotly_chart(fig, width="stretch", key="elevation_soc_chart")
+    _live_map_panel(active_opt, reserve_pct)
 
     if last_state and (last_state.get("result_time") or last_state.get("result_soc")):
         df_cmp = build_comparison_dataframe(

@@ -200,7 +200,7 @@ def test_reserve_violation_is_replanned_once_with_constraint_feedback() -> None:
 
 
 def test_check_reserve_rejects_a_candidate_and_recovers(monkeypatch) -> None:
-    from agent import nodes as agent_nodes
+    from agent import tools as agent_nodes
 
     original_plan = agent_nodes.plan_route
     limits = []
@@ -222,3 +222,25 @@ def test_check_reserve_rejects_a_candidate_and_recovers(monkeypatch) -> None:
     assert len(limits) == 2 and limits[1] == 2 * limits[0]
     assert state["selected"].feasible
     assert state["selected"].option.min_soc_pct >= 15.0
+
+
+def test_route_tool_is_a_langchain_tool_and_matches_planner() -> None:
+    from langchain_core.tools import BaseTool
+
+    from agent.tools import make_route_tools
+    from core.planner import plan_route
+
+    graph = load_corridor()
+    env = default_env_state()
+    trip = Trip(origin="quitumbe", destination="centro", soc_pct=80, reserve_pct=20)
+    tool = make_route_tools(graph)["search_ev_routes"]
+    assert isinstance(tool, BaseTool)
+    options = tool.invoke({"trip": trip.model_dump(), "env_snapshot": env.to_snapshot(), "k_routes": 12})
+    assert options == plan_route(trip, env, graph=graph, k_routes=12)
+
+
+def test_explanation_chain_is_multistep_lcel() -> None:
+    llm = VoltRouteLLM(mock=True)
+    chain = llm.explanation_chain(llm._explain_prompt)
+    names = [type(step).__name__ for step in chain.steps]
+    assert names[0] == "ChatPromptTemplate" and "StrOutputParser" in names and len(names) >= 4

@@ -12,13 +12,9 @@ from langchain_core.runnables import RunnableLambda, RunnableParallel
 from agent.llm import ExtractedRequest, VoltRouteLLM
 from agent.state import AgentState
 from core.corridor import graph_nodes, normalize_node_name
+from agent.tools import make_route_tools
 from core.models import EnvState, Node, PlanOption, PlanResult, Trip
-from core.planner import (
-    diagnose_infeasibility,
-    plan_route,
-    select_max_soc,
-    select_min_time,
-)
+from core.planner import select_max_soc, select_min_time
 from core.stations import find_station
 
 _FIELD_LABELS = {
@@ -133,6 +129,7 @@ def make_nodes(
 ) -> dict[str, Callable[[AgentState], dict[str, Any]]]:
     """Crea todas las funciones de nodo del grafo VoltRoute."""
     nodes = graph_nodes(graph)
+    tools = make_route_tools(graph)
 
     def extract_node(state: AgentState) -> dict[str, Any]:
         t0 = time.perf_counter()
@@ -236,11 +233,12 @@ def make_nodes(
     def _compute_options(node_name: str, state: AgentState) -> dict[str, Any]:
         t0 = time.perf_counter()
         trip = state["trip"]
-        env = EnvState.from_snapshot(state["env_snapshot"])
         attempt = state.get("planning_attempt", 0) + 1
         feedback = state.get("reserve_feedback")
         search_limit = k_routes * attempt
-        options = plan_route(trip, env, graph=graph, k_routes=search_limit) if trip else []
+        options = tools["search_ev_routes"].invoke(
+            {"trip": trip.model_dump(), "env_snapshot": state["env_snapshot"], "k_routes": search_limit}
+        ) if trip else []
         if feedback and trip and trip.reserve_pct is not None:
             options = [option for option in options if not violates_reserve(option, trip.reserve_pct)]
         return {
@@ -249,6 +247,7 @@ def make_nodes(
             "trace": [
                 {
                     "node": node_name,
+                    "tool": "search_ev_routes",
                     "options_count": len(options),
                     "attempt": attempt,
                     "constraint_feedback": feedback,
@@ -268,8 +267,10 @@ def make_nodes(
         options = state.get("candidate_options") or []
         reason = None
         if not options and state.get("trip"):
-            env = EnvState.from_snapshot(state["env_snapshot"])
-            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes * state["planning_attempt"])
+            reason = tools["diagnose_route"].invoke({
+                "trip": state["trip"].model_dump(), "env_snapshot": state["env_snapshot"],
+                "k_routes": k_routes * state["planning_attempt"],
+            })
         res: PlanResult = select_min_time(options, reason=reason)
         return {
             "result_time": res,
@@ -288,8 +289,10 @@ def make_nodes(
         options = state.get("candidate_options") or []
         reason = None
         if not options and state.get("trip"):
-            env = EnvState.from_snapshot(state["env_snapshot"])
-            reason = diagnose_infeasibility(graph, state["trip"], env, k_routes=k_routes * state["planning_attempt"])
+            reason = tools["diagnose_route"].invoke({
+                "trip": state["trip"].model_dump(), "env_snapshot": state["env_snapshot"],
+                "k_routes": k_routes * state["planning_attempt"],
+            })
         res: PlanResult = select_max_soc(options, reason=reason)
         return {
             "result_soc": res,

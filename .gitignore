@@ -13,3 +13,7 @@ build/
 
 data/stations_quito.db*
 data/checkpoints_quito.db*
+
+# Archivos locales
+.claude/
+~$*

@@ -10,6 +10,8 @@ import urllib.error
 import urllib.request
 from typing import Any, Literal
 
+from langchain_core.output_parsers import StrOutputParser
+from langchain_core.runnables import Runnable, RunnableLambda
 from pydantic import BaseModel, Field, field_validator
 
 from agent.prompts import PROMPT_VERSION, build_comparison_prompt, build_explanation_prompt, build_extraction_prompt
@@ -142,6 +144,21 @@ def _strip_think_and_fences(text: str) -> str:
     cleaned = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE).strip()
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.IGNORECASE).strip()
     return cleaned
+
+
+def _as_extracted_request(value: Any) -> ExtractedRequest:
+    """Último paso de la cadena: garantiza un ExtractedRequest validado."""
+    if isinstance(value, ExtractedRequest):
+        return value
+    if isinstance(value, dict):
+        return ExtractedRequest(**value)
+    raise ValueError(f"Salida inesperada: {type(value)}")
+
+
+def _require_text(text: str) -> str:
+    if not text:
+        raise ValueError("Respuesta vacía del LLM en explain.")
+    return text
 
 
 def _verbal_percentages(text_norm: str) -> str:
@@ -562,6 +579,21 @@ class VoltRouteLLM:
             kwargs["reasoning"] = use_reasoning
         return ChatOllama(**kwargs)
 
+    def extraction_chain(self, use_reasoning: bool | None = None) -> Runnable:
+        """Cadena LCEL secuencial: prompt | LLM con JSON Schema | validación Pydantic."""
+        structured = self._build_client(use_reasoning).with_structured_output(ExtractedRequest, method="json_schema")
+        return self._extract_prompt | structured | RunnableLambda(_as_extracted_request)
+
+    def explanation_chain(self, prompt: Any, use_reasoning: bool | None = None) -> Runnable:
+        """Cadena LCEL secuencial: prompt | LLM | parser de texto | limpieza | verificación."""
+        return (
+            prompt
+            | self._build_client(use_reasoning, stage="explain")
+            | StrOutputParser()
+            | RunnableLambda(_strip_think_and_fences)
+            | RunnableLambda(_require_text)
+        )
+
     @staticmethod
     def _is_reasoning_unsupported_error(exc: Exception) -> bool:
         msg = str(exc).lower()
@@ -599,30 +631,14 @@ class VoltRouteLLM:
             try:
                 if self.force_extract_error:
                     raise ValueError("Error simulado de esquema JSON en extracción.")
-                client = self._build_client(use_reasoning)
-                structured = client.with_structured_output(
-                    ExtractedRequest,
-                    method="json_schema",
+                result = self.extraction_chain(use_reasoning).invoke(prompt_input)
+                return result, self._build_meta(
+                    stage="extract",
+                    method="ollama_json_schema",
+                    method_category="llm",
+                    latency_s=time.perf_counter() - t0,
+                    retries=retries,
                 )
-                result = (self._extract_prompt | structured).invoke(prompt_input)
-                if isinstance(result, ExtractedRequest):
-                    return result, self._build_meta(
-                        stage="extract",
-                        method="ollama_json_schema",
-                        method_category="llm",
-                        latency_s=time.perf_counter() - t0,
-                        retries=retries,
-                    )
-                if isinstance(result, dict):
-                    parsed = ExtractedRequest(**result)
-                    return parsed, self._build_meta(
-                        stage="extract",
-                        method="ollama_json_schema",
-                        method_category="llm",
-                        latency_s=time.perf_counter() - t0,
-                        retries=retries,
-                    )
-                raise ValueError(f"Salida inesperada: {type(result)}")
             except Exception as exc:  # noqa: BLE001
                 last_err = str(exc)
                 if use_reasoning is not None and self._is_reasoning_unsupported_error(exc):
@@ -634,7 +650,6 @@ class VoltRouteLLM:
                     try:
                         if self.force_extract_error:
                             raise ValueError("Error simulado de esquema JSON en reintento.")
-                        raw_client = self._build_client(use_reasoning)
                         retry_msgs = self._extract_prompt.format_messages(**prompt_input) + [
                             (
                                 "human",
@@ -642,10 +657,14 @@ class VoltRouteLLM:
                                 "intent, origin, destination, current_node, soc_pct, reserve_pct, station_events.",
                             )
                         ]
-                        raw_resp = raw_client.invoke(retry_msgs)
-                        raw_txt = _strip_think_and_fences(str(raw_resp.content))
-                        data = json.loads(raw_txt)
-                        parsed = ExtractedRequest(**data)
+                        retry_chain = (
+                            self._build_client(use_reasoning)
+                            | StrOutputParser()
+                            | RunnableLambda(_strip_think_and_fences)
+                            | RunnableLambda(json.loads)
+                            | RunnableLambda(_as_extracted_request)
+                        )
+                        parsed = retry_chain.invoke(retry_msgs)
                         return parsed, self._build_meta(
                             stage="extract",
                             method="ollama_json_retry",
@@ -709,11 +728,7 @@ class VoltRouteLLM:
         use_reasoning = self.reasoning
         for attempt in range(2):
             try:
-                client = self._build_client(use_reasoning, stage="explain")
-                resp = (prompt | client).invoke(prompt_input)
-                text = _strip_think_and_fences(str(resp.content))
-                if not text:
-                    raise ValueError("Respuesta vacía del LLM en explain.")
+                text = self.explanation_chain(prompt, use_reasoning).invoke(prompt_input)
                 return _complete_trade_off(text, deltas), self._build_meta(
                     stage="explain",
                     method="ollama_explain",

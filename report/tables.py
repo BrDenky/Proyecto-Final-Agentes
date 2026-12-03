@@ -11,6 +11,11 @@ def correct(rows):
     return sum(row["expected"] == row["actual"] for row in rows)
 
 
+def fields(rows):
+    scored = [row for row in rows if row.get("fields_ok") is not None]
+    return f"{sum(row['fields_ok'] for row in scored)}/{len(scored)}" if scored else "--"
+
+
 def table(caption, columns, headers, rows):
     return "\n".join([
         r"\begin{table}[!t]", r"\centering", rf"\caption{{{caption}}}",
@@ -37,25 +42,28 @@ def main():
             guesses[row["id"]].append(row["actual"])
         stable = sum(None not in values and len(set(values)) == 1 for values in guesses.values())
         settings = "/".join(str(value) for value in profile["sampling"])
-        e1.append((name[:3].title(), settings, f"{correct(rows)}/{len(rows)}", f"{stable}/{len(guesses)}",
-                   f"{mean(row['seconds'] for row in rows):.2f}"))
-    e2 = [(name, f"{correct(rows)}/{len(rows)}", f"{mean(row['seconds'] for row in rows):.2f}",
+        e1.append((name[:3].title(), settings, f"{correct(rows)}/{len(rows)}", fields(rows),
+                   f"{stable}/{len(guesses)}", f"{mean(row['seconds'] for row in rows):.2f}"))
+    e2 = [(name, f"{correct(rows)}/{len(rows)}", fields(rows), f"{mean(row['seconds'] for row in rows):.2f}",
            str(sum(row["error"] is not None for row in rows))) for name, rows in data["E2"].items()]
     e3 = [("Con memoria" if name == "memory" else "Sin memoria",
            f"{sum(row['success'] for row in rows)}/{len(rows)}", str(sum(row['llm_calls'] for row in rows)),
            f"{mean(row['seconds'] for row in rows):.2f}", str(sum(row['fallbacks'] for row in rows)))
           for name, rows in data["E3"].items()]
-    text = table("E1: muestreo, tres repeticiones por caso", "llrrr",
-                 ["Perfil", "T/p/k", "Aciertos", "Estables", "s/llam."], e1)
-    text += table("E2: estrategia de prompting", "lrrr", ["Estrategia", "Aciertos", "s/llam.", "Errores"], e2)
-    text += table("E3: memoria en tres conversaciones", "lrrrr",
+    n_conv = len(next(iter(data["E3"].values())))
+    text = table(f"E1: muestreo del nodo extract, {data.get('cases', 22)} casos y tres repeticiones", "llrrrr",
+                 ["Perfil", "T/p/k", "Intención", "Campos", "Estables", "s/llam."], e1)
+    text += table("E2: estrategia de prompting (perfil determinista)", "lrrrr",
+                  ["Estrategia", "Intención", "Campos", "s/llam.", "Errores"], e2)
+    text += table(f"E3: memoria en {n_conv} conversaciones de varios turnos", "lrrrr",
                   ["Diseño", "Éxito", "Llam.", "s/conv.", "Respaldos"], e3)
     if args.urban:
         no_memory, memory = e3
         text += (
-            "En E1, cada perfil clasifica las mismas cuatro solicitudes en tres repeticiones. "
-            "En E2, la exactitud se mide sobre las mismas solicitudes con los tres estilos de prompt. "
-            "La muestra permite detectar diferencias observadas, aunque su tamaño limita la generalización.\n\n"
+            "En E1, cada perfil procesa la primera solicitud de cada escenario tres veces con la misma cadena "
+            r"del nodo \texttt{extract}. Campos cuenta los casos de un turno con origen, destino, batería y reserva "
+            "correctos; Estables, los casos con la misma intención en las tres repeticiones. En E2, las tres "
+            "variantes comparten esquema, parser y regla de puntuación.\n\n"
             f"En E3, la memoria permitió resolver {memory[1]} conversaciones frente a {no_memory[1]} "
             f"sin conservar el contexto. Las llamadas fueron {memory[2]} con memoria y {no_memory[2]} sin ella. "
             f"Los tiempos medios observados fueron {memory[3]} s y {no_memory[3]} s por conversación, respectivamente.\n"
